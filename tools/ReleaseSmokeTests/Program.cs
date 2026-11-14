@@ -1,9 +1,12 @@
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Text.Json;
 using OpenSteamKitten.Services;
 
 if (args.Length != 4) throw new ArgumentException("Expected full ZIP, full manifest, core ZIP, core manifest.");
+var expectedCoreVersion = JsonDocument.Parse(File.ReadAllText(args[3]))
+    .RootElement.GetProperty("core").GetString();
 var root = Path.Combine(Path.GetTempPath(), "yutu-release-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 var service = new UpdateService();
@@ -26,7 +29,8 @@ try
         Require(Directory.GetFiles(Path.Combine(payload, "opensteamtool"), "*.toml", SearchOption.AllDirectories).Length == 131,
                 "All 131 signatures must survive extraction");
         Require(File.Exists(Path.Combine(payload, "maintenance", "Update-Signatures.ps1")), "Updater must survive extraction");
-        Require(File.ReadAllText(Path.Combine(payload, "VERSION.txt")).Trim() == "1.4.27", "Core version must match");
+        Require(File.ReadAllText(Path.Combine(payload, "VERSION.txt")).Trim() == expectedCoreVersion,
+                "Core version must match the release manifest");
 
         var steam = Path.Combine(root, "steam-" + i);
         Directory.CreateDirectory(steam);

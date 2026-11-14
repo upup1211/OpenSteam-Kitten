@@ -65,6 +65,9 @@ if (-not $PackageName) {
     $PackageName = "YutuSteamTools-Core-$CoreVersion.zip"
 }
 
+$KernelBuildDir = [IO.Path]::GetFullPath($KernelBuildDir)
+$OutputDir = [IO.Path]::GetFullPath($OutputDir)
+
 function Set-TextFileNoBom {
     param(
         [Parameter(Mandatory)][string]$Path,

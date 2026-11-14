@@ -24,6 +24,9 @@ release 说明（可多行）。
 .PARAMETER Publish
 开关：加上才会执行 gh release create（默认只本地构建，便于先测试）。
 
+.PARAMETER PublishDirectory
+发布目录，必须位于 dist/ 下。默认 dist/publish；指定其他目录可保留既有发布产物。
+
 .EXAMPLE
 .\build-release.ps1 -Version 1.4.1 -Notes "修复拖拽 bug"
 .\build-release.ps1 -Version 1.4.1 -CoreVersion 1.4.9 -Publish
@@ -36,6 +39,7 @@ param(
     [string]$CoreVersion,
     [string]$Title,
     [string]$Notes = "",
+    [string]$PublishDirectory,
     [switch]$Publish
 )
 
@@ -47,13 +51,24 @@ $VersionFile     = Join-Path $Root "VERSION"
 $CoreVersionFile = Join-Path $Root "OpenSteamKitten\Resources\dlls\VERSION.txt"
 $SrcVersionJson  = Join-Path $Root "OpenSteamKitten\version.json"
 $Csproj          = Join-Path $Root "OpenSteamKitten\OpenSteamKitten.csproj"
-$PublishDir      = Join-Path $Root "dist\publish"
+$DistDir         = [IO.Path]::GetFullPath((Join-Path $Root "dist")).TrimEnd('\', '/')
+$PublishDir      = if ([string]::IsNullOrWhiteSpace($PublishDirectory)) {
+    Join-Path $DistDir "publish"
+} elseif ([IO.Path]::IsPathRooted($PublishDirectory)) {
+    [IO.Path]::GetFullPath($PublishDirectory)
+} else {
+    [IO.Path]::GetFullPath((Join-Path $Root $PublishDirectory))
+}
 $CoreDllNames    = @("OpenSteamTool.dll", "dwmapi.dll", "xinput1_4.dll")
 $CoreConfigFile  = "Resources\dlls\opensteamtool.toml"
 $CoreMetadataDir = "Resources\dlls\opensteamtool"
 $CoreMaintenanceDir = "Resources\dlls\maintenance"
 $AppExeName      = "YutuSteamTools.exe"
 $Utf8NoBom       = New-Object System.Text.UTF8Encoding($false)
+
+if (-not $PublishDir.StartsWith($DistDir + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    throw "PublishDirectory must be inside dist/: $PublishDir"
+}
 
 function Set-TextFileNoBom {
     param(
@@ -195,9 +210,6 @@ Set-TextFileNoBom -Path $SrcVersionJson  -Value (New-SourceManifestJson -ShellVe
 
 # 2) 发布（lite，单文件，依赖 .NET 6 Desktop Runtime）—— 与 Action 一致
 Write-Host "==> dotnet publish (lite, single-file)..." -ForegroundColor Cyan
-if ([IO.Path]::GetFullPath($PublishDir) -ne [IO.Path]::GetFullPath((Join-Path $Root 'dist/publish'))) {
-    throw 'Unexpected publish directory.'
-}
 if (Test-Path -LiteralPath $PublishDir) { Remove-Item -LiteralPath $PublishDir -Recurse -Force }
 dotnet publish $Csproj -c Release -r win-x64 --self-contained false /p:Version=$ShellVersion /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true -o $PublishDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败 (exit $LASTEXITCODE)" }

@@ -74,20 +74,20 @@ https://www.weyydsgame.com/wp-content/yutu-steamtools/version.json
 发布新版本时：
 
 ```powershell
-.\build-release.ps1 -Version 1.5.70
+.\build-release.ps1 -Version 1.5.71
 ```
 
 然后把这两个文件上传到网站同一目录：
 
 ```text
-dist/YutuSteamTools-1.5.70-Release.zip
+dist/YutuSteamTools-1.5.71-Release.zip
 dist/publish/version.json
 ```
 
 上传后应能访问：
 
 ```text
-https://www.weyydsgame.com/wp-content/yutu-steamtools/YutuSteamTools-1.5.70-Release.zip
+https://www.weyydsgame.com/wp-content/yutu-steamtools/YutuSteamTools-1.5.71-Release.zip
 https://www.weyydsgame.com/wp-content/yutu-steamtools/version.json
 ```
 
@@ -141,7 +141,7 @@ dotnet run --project OpenSteamKitten
 本地发布专业版：
 
 ```powershell
-.\build-release.ps1 -Version 1.5.70
+.\build-release.ps1 -Version 1.5.71
 ```
 
 产物输出到 `dist/`，不要把 exe、zip、publish 输出放到仓库根目录。

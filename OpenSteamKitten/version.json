@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "shell": "1.5.70",
-  "core": "1.4.27",
+  "shell": "1.5.71",
+  "core": "1.4.28",
   "package": null,
   "files": {
     "VERSION": {
-      "sha256": "f3b5e8ac5f2910d0a0b1dd3ff17b06e905cac84a63aca884f8d6a205a5d8e102",
+      "sha256": "e176e77f2ba91529a1ece90ad0d9814b39f9cedc32941263d209b7e32c038299",
       "size": 6
     },
     "Resources/dlls/OpenSteamTool.dll": {
-      "sha256": "9d610dd8de8a81670ebd99a2503b204b88f5373e1ec74793eaabbc50029cd466",
-      "size": 1897984
+      "sha256": "ce36a851841b1bee8034b1b72c87cb9ab6d6c84c7e2a5e1702d0c74c0c774cf2",
+      "size": 1894400
     },
     "Resources/dlls/dwmapi.dll": {
-      "sha256": "0ee15024bbd71e8b70a64ec05f7407dbb85c862b3943bcd5b2394f39b16baad2",
+      "sha256": "c0708f284390a1dabb13c7bda3c40f8d4d5a365fa6a3703c26c13bb9e0b2f04e",
       "size": 108032
     },
     "Resources/dlls/xinput1_4.dll": {
-      "sha256": "07af439aca840364e087032c12862acbd58a14dd493b02bf3f69f3f3619990d9",
+      "sha256": "4f5fd4eff9542c9628a689dedd60b7e94650ee4a9b50895691ffe25283c41c71",
       "size": 121344
     },
     "Resources/dlls/VERSION.txt": {
-      "sha256": "784259e16afe981504057b938fdd49409709d3456afc37a33af17342e0402eaa",
+      "sha256": "72f9d179a000736f53f90e4113fedd0e0d69c92a25a4f8327aedb7b98e244dc4",
       "size": 6
     },
     "Resources/dlls/opensteamtool.toml": {
@@ -557,7 +557,7 @@
       "size": 1307
     },
     "Resources/dlls/maintenance/metadata_check.exe": {
-      "sha256": "cc3aad048ad43d3f1d5c36a345a76fa7e8995ee7360f3a5aa0342593dfe911a9",
+      "sha256": "0305e032e902d1a25f64f75f4feb343c7ff98dc13e56443cb2b37a018f2ee04a",
       "size": 648704
     },
     "Resources/dlls/maintenance/Update-Signatures.ps1": {
