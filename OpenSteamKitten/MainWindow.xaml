@@ -1,7 +1,7 @@
 <Window x:Class="OpenSteamKitten.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="OpenSteam Kitten"
+        Title="玉兔 SteamTools"
         Width="80" Height="80"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -19,34 +19,45 @@
         Closing="Window_Closing">
 
     <Grid>
-        <!-- 圆形悬浮窗背景 -->
-        <Ellipse x:Name="BackgroundEllipse" Fill="#FF1A1A1A" Stroke="#FF404040" StrokeThickness="2"/>
+        <!-- Steam/HUD style floating badge. -->
+        <Ellipse x:Name="BackgroundEllipse" Fill="#FF07111E" Stroke="#FF21D07A" StrokeThickness="2"/>
+        <Ellipse Margin="5" Fill="#3315D07A"/>
+        <Ellipse Margin="9" Stroke="#661B6E4B" StrokeThickness="1"/>
 
-        <!-- 文字图标 -->
-        <Viewbox Width="50" Height="50">
-            <TextBlock Text="🐱" FontSize="40" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Viewbox>
+        <Border Width="62" Height="62" CornerRadius="31" ClipToBounds="True">
+            <Image Source="pack://siteoforigin:,,,/Resources/branding/yutu-steam-app.png"
+                   Stretch="UniformToFill"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border>
 
         <!-- 右键菜单 -->
         <Grid.ContextMenu>
             <ContextMenu Opened="ContextMenu_Opened">
-                <MenuItem Header="一键安装 DLL 📦" Click="InstallDlls_Click" FontWeight="Bold"/>
-                <MenuItem Header="一键清理 🧹">
+                <MenuItem Header="新手引导" Click="ShowGuide_Click"/>
+                <Separator/>
+                <MenuItem Header="修复内核 DLL" ToolTip="Steam 显示无互联网连接时，先完全退出 Steam，再点击此项" Click="InstallDlls_Click" FontWeight="Bold"/>
+                <MenuItem Header="一键清理全部" Click="CleanAll_Click"/>
+                <MenuItem Header="分类清理">
                     <MenuItem Header="清理内核 DLL" Click="CleanDlls_Click"/>
                     <MenuItem Header="清理 Lua 配置" Click="CleanLua_Click"/>
                     <MenuItem Header="清理清单文件" Click="CleanManifests_Click"/>
                 </MenuItem>
-                <MenuItem Header="打开 Lua 目录 📁" Click="OpenLuaFolder_Click"/>
+                <MenuItem Header="清单管理" Click="ManageLuaEntries_Click"/>
+                <!-- 暂时隐藏高级清单入口；后台逻辑仍保留，后续可直接恢复 Visibility。 -->
+                <MenuItem x:Name="FetchManifestsMenuItem" Header="自动获取 Manifest" Click="FetchManifests_Click" FontWeight="Bold" Visibility="Collapsed"/>
+                <MenuItem x:Name="AutoManifestMenuItem" Header="ManifestDeX 自动更新（内核）" IsCheckable="False" IsChecked="True" Visibility="Collapsed"/>
+                <MenuItem Header="打开 Lua 目录" Click="OpenLuaFolder_Click"/>
                 <Separator/>
-                <MenuItem Header="打开 Steam 🎮" Click="OpenSteam_Click"/>
-                <MenuItem Header="重启 Steam ♻️" Click="RestartSteam_Click"/>
+                <MenuItem Header="打开 Steam" Click="OpenSteam_Click"/>
+                <MenuItem Header="关闭 Steam" Click="CloseSteam_Click"/>
+                <MenuItem Header="重启 Steam" Click="RestartSteam_Click"/>
                 <Separator/>
-                <MenuItem x:Name="SteamLaunchMenuItem" Header="随 Steam 启动 🚀" IsCheckable="True" Click="SteamLaunch_Click"/>
-                <MenuItem x:Name="HideInGameMenuItem" Header="Steam 游戏时隐藏悬浮窗 🎮" IsCheckable="True" Click="HideInGame_Click"/>
-                <MenuItem Header="隐藏悬浮窗 👁" Click="HideFloatingWindow_Click"/>
-                <MenuItem Header="检查更新 🔄" Click="CheckUpdate_Click"/>
-                <MenuItem Header="关于" Click="About_Click"/>
-                <MenuItem Header="退出 ❌" Click="Exit_Click"/>
+                <MenuItem x:Name="SteamLaunchMenuItem" Header="随 Steam 启动" IsCheckable="True" Click="SteamLaunch_Click"/>
+                <MenuItem x:Name="HideInGameMenuItem" Header="Steam 游戏时隐藏悬浮窗" IsCheckable="True" Click="HideInGame_Click"/>
+                <MenuItem Header="隐藏悬浮窗" Click="HideFloatingWindow_Click"/>
+                <MenuItem Header="检查更新" Click="CheckUpdate_Click"/>
+                <MenuItem Header="关于玉兔" Click="About_Click"/>
+                <MenuItem Header="退出" Click="Exit_Click"/>
             </ContextMenu>
         </Grid.ContextMenu>
     </Grid>

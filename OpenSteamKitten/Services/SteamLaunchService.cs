@@ -10,12 +10,12 @@ namespace OpenSteamKitten.Services
     /// 「随 Steam 启动」：注册表开机自启（值带 --steamwatch）+ Steam 进程监听。
     /// 静默模式下监听 steam.exe 进程，触发回调显示悬浮窗。
     /// 用 System.Threading.Timer（线程池）而非 DispatcherTimer——确保静默模式（窗口未 Show）下也能正常触发。
-    /// 启动时若 Steam 已在（如开机自启时 Steam 先于 Kitten 启动），立即触发，不等 false→true。
+    /// 启动时若 Steam 已在（如开机自启时 Steam 先于玉兔启动），立即触发，不等 false→true。
     /// </summary>
     public class SteamLaunchService : IDisposable
     {
         private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string ValueName = "OpenSteamKitten";
+        private const string ValueName = "YutuSteamTools";
         private const string WatchArg = "--steamwatch";
 
         private readonly Action _onSteamStarted;
@@ -73,7 +73,7 @@ namespace OpenSteamKitten.Services
         public void Start()
         {
             _steamWasRunning = IsSteamRunning();
-            // 启动时 Steam 已在（如开机自启时 Steam 先于 Kitten 启动）→ 立即触发，不等 false→true
+            // 启动时 Steam 已在（如开机自启时 Steam 先于玉兔启动）→ 立即触发，不等 false→true
             if (_steamWasRunning)
             {
                 OnTrigger();

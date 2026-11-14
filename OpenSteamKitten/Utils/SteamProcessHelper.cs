@@ -32,6 +32,45 @@ namespace OpenSteamKitten.Utils
             }
         }
 
+        /// <summary>是否存在 Steam 相关进程（steam / steamservice / steamwebhelper）。</summary>
+        public static bool HasSteamProcesses()
+        {
+            return HasAnyProcesses("steam", "steamservice", "steamwebhelper");
+        }
+
+        /// <summary>是否存在 Steam 客户端进程（steam / steamwebhelper）。</summary>
+        public static bool HasSteamClientProcesses()
+        {
+            return HasAnyProcesses("steam", "steamwebhelper");
+        }
+
+        private static bool HasAnyProcesses(params string[] processNames)
+        {
+            try
+            {
+                foreach (string processName in processNames)
+                {
+                    var processes = Process.GetProcessesByName(processName);
+                    try
+                    {
+                        if (processes.Length > 0)
+                            return true;
+                    }
+                    finally
+                    {
+                        foreach (var process in processes)
+                            process.Dispose();
+                    }
+                }
+
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         /// <summary>终止所有 Steam 相关进程（steam / steamservice / steamwebhelper）。</summary>
         public static bool TerminateSteamProcesses()
         {

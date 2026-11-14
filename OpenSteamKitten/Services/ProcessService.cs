@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using OpenSteamKitten.Utils;
-using MessageBox = System.Windows.MessageBox;
+using MessageBox = OpenSteamKitten.YutuMessageBox;
 using MessageBoxButton = System.Windows.MessageBoxButton;
 using MessageBoxImage = System.Windows.MessageBoxImage;
 using MessageBoxResult = System.Windows.MessageBoxResult;
@@ -54,9 +54,38 @@ namespace OpenSteamKitten.Services
         /// <summary>重启 Steam：关闭现有 Steam 进程，等待退出后重新启动。</summary>
         public async Task RestartSteamAsync()
         {
-            SteamProcessHelper.TerminateSteamProcesses(); // 关闭现有 Steam
-            await Task.Delay(1000);                        // 等进程退出、文件句柄释放
-            StartSteam();                                  // 重新启动
+            await CloseSteamAsync(showResult: false);
+            await Task.Delay(1000); // 等进程退出、文件句柄释放
+            StartSteam();           // 重新启动
+        }
+
+        /// <summary>关闭 Steam 相关进程，不重新启动。</summary>
+        public async Task<bool> CloseSteamAsync(bool showResult = true)
+        {
+            bool wasRunning = SteamProcessHelper.HasSteamClientProcesses();
+            if (!wasRunning)
+            {
+                if (showResult)
+                    MessageBox.Show("Steam 当前未运行。", "关闭 Steam", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                return true;
+            }
+
+            bool requested = SteamProcessHelper.TerminateSteamProcesses();
+            await Task.Delay(1000);
+            bool stillRunning = SteamProcessHelper.HasSteamClientProcesses();
+            bool closed = requested && !stillRunning;
+
+            if (showResult)
+            {
+                MessageBox.Show(
+                    closed ? "Steam 已关闭。" : "无法关闭 Steam 进程。\n请手动关闭 Steam 后重试。",
+                    "关闭 Steam",
+                    MessageBoxButton.OK,
+                    closed ? MessageBoxImage.Information : MessageBoxImage.Error);
+            }
+
+            return closed;
         }
 
         public void OpenLuaDirectory()

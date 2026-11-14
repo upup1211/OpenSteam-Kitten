@@ -1,0 +1,544 @@
+{
+  "fetched_at_utc": "2026-09-14T15:59:53.0139175Z",
+  "repository": "https://github.com/OpenSteam001/steam-monitor",
+  "sources": [
+    {
+      "channel": "pattern",
+      "commit": null,
+      "url": "https://codeload.github.com/OpenSteam001/steam-monitor/zip/refs/heads/pattern",
+      "archive_sha256": "d447d68925131afc2118e07f31416fe801ef405ec8143acfb3e57c1ea78a7ef7"
+    },
+    {
+      "channel": "ipc",
+      "commit": null,
+      "url": "https://codeload.github.com/OpenSteam001/steam-monitor/zip/refs/heads/ipc",
+      "archive_sha256": "1e36dc16c8d29d3faf58600e19ce98d408b07d1348f420bc324ecad8ce6f2f08"
+    }
+  ],
+  "files": [
+    {
+      "path": "ipc/steamclient/0e68d65dc938eda6104ba52b656ee525da624e7b5c9f09c3ba4131c27dc6f7ec.toml",
+      "sha256": "354f59c0388f2aff8bd726fc461f0fd89fbb6d8f3c3e32b63dfae2ab3eae3139"
+    },
+    {
+      "path": "ipc/steamclient/1429b2a8c3477e630011b4b5d0f81dce416c3b874d638f5ef700fb0ab2553c4a.toml",
+      "sha256": "7b826bf2d01e1edb95029c793f1f2306423e664c2d96aead09dd487320f11d65"
+    },
+    {
+      "path": "ipc/steamclient/1c00385f36c7c92c29d93e0396265cf61c23bd68cc96f1061f8e827f92e610bc.toml",
+      "sha256": "9f498de9bb38472689ff76fc378c2bb848e2e9247399b009bca08d9a036daacc"
+    },
+    {
+      "path": "ipc/steamclient/1c61ae628cc4a9a367524d54445b21904212a68df1f1dd83a10cf33ab74aae19.toml",
+      "sha256": "c54e1b1e5bc976ab9154416b14e703b5b9d17dcc6b646907d8cb9ba9ffc37d2b"
+    },
+    {
+      "path": "ipc/steamclient/2582482f5387210c1f0de4b2ce7c7e2c463a33971e69aa602cc20bb3b9f7470a.toml",
+      "sha256": "bc92900e0b5b138fabe288511b8a1d58743d8ea69fcc87747686ba80debffd02"
+    },
+    {
+      "path": "ipc/steamclient/276a6a1d76c5b9954a9841779a97736cc60f30fb62958e29cd22f365e95824b8.toml",
+      "sha256": "2dace24cb08ef6fa48b863a4682caed08c987167dbc037b45d706422739b2ef0"
+    },
+    {
+      "path": "ipc/steamclient/2a5c1b50bbc052bc725b488ca299902ab934fe26f710135a0207d6e8958c5542.toml",
+      "sha256": "012a06ed69570e3e82facd134af7ffc8138f9c030438371c80254d007cf4535b"
+    },
+    {
+      "path": "ipc/steamclient/2fc31e60af8c176df62766ac3a84a458731b4ae0721e3b7a82ca1e328934e90e.toml",
+      "sha256": "bae7feab09e4024694659dadd945c2af38231ec6a2d0a644b94cb7f038681693"
+    },
+    {
+      "path": "ipc/steamclient/316c8327062485d08ac3e682e89d4c8fe54388d79fd1fe7902a8290959f1304d.toml",
+      "sha256": "88326fc54b14197cb0e0697f21f9a0e4cdd9376fd8bc6a3c7163066779d1ca60"
+    },
+    {
+      "path": "ipc/steamclient/324284481993b6a0cd2566b68c8d57dafea71d712265a73d96c5f80346d30ce3.toml",
+      "sha256": "7e2056b0ec19b6c6e812700ea1663327c7b8ec13574f9138ef06569a5b8f5561"
+    },
+    {
+      "path": "ipc/steamclient/37a353513e7c220ec5df4425cdc0cd62947bcab1c2207800bcb7b27963f731bb.toml",
+      "sha256": "e1db160699352c210b80658be7dd4a45d423631c0574deff0c28672e90b3ee49"
+    },
+    {
+      "path": "ipc/steamclient/38b75e0d99ce8a42165bf34c6dbb6efbe17071b17be2416d11c80538c50bd3ce.toml",
+      "sha256": "838f06e392baaca78dd561b059aba33c2647de669c4c9193516d02ccb3020bd6"
+    },
+    {
+      "path": "ipc/steamclient/3905f113844f58e8c908979c97073bf16edd14e6af35d4705090e6b13c84154d.toml",
+      "sha256": "16d3041c650ee9a9fe5bdd1af31581e885da8c8a938fecd65170a4a98f25af79"
+    },
+    {
+      "path": "ipc/steamclient/3eda3b0a618c07037c4ef7496c6d69769e90519baf4c1c08daf79786448273e9.toml",
+      "sha256": "dbea4b136895638688a6183e1af5bae0e38c8949f6cfd7f6fb3bf7bcfb542c8a"
+    },
+    {
+      "path": "ipc/steamclient/3f864358fcf50e49e0a8c6bb8e1bf175e381f5628e4cd4997a59ca5e3976afe5.toml",
+      "sha256": "5b0954467c0680706acd2b17fcd5e9c96b23f1cee6cbe00be680fca6efbfaec9"
+    },
+    {
+      "path": "ipc/steamclient/44d99a1d170fbc33cca72b7e1edc5200f551687c54a5acacd8e1f6093476a520.toml",
+      "sha256": "7fc760ae87e6de470a8d2c88a7b1acfccec58230337cf68310c3f7945c30d6d1"
+    },
+    {
+      "path": "ipc/steamclient/4c58e110be8e1181413bbda456c6a48a5c1d5ff8b3da70376f9a6272221b690b.toml",
+      "sha256": "204bea4d518991be6c0163568781943306dd98bc55855af3aebfece273e1302c"
+    },
+    {
+      "path": "ipc/steamclient/4e20ea4d442d1ac1cacb95bdf3ea7e2b12212dea99f970e66d71018b5c2ffa4c.toml",
+      "sha256": "8c2a2f33716f7fc46d5ac9e147384c159c00b3584e1fcea811b49fd8b19f0642"
+    },
+    {
+      "path": "ipc/steamclient/52ff7a513f8d5913a185ac8820eadb17d6e8e4144cd8fff36cc5bae6fa9d3fee.toml",
+      "sha256": "3c70e82a60b1be7660c20fdc1541b61cc91a6b535d8f072ebf0a64dc510e55ba"
+    },
+    {
+      "path": "ipc/steamclient/616c6b8ab1960856adfbf938217607651bb18ce7f48bbd92ac772d31e9bbb35c.toml",
+      "sha256": "7fc760ae87e6de470a8d2c88a7b1acfccec58230337cf68310c3f7945c30d6d1"
+    },
+    {
+      "path": "ipc/steamclient/61dd80e84a1c5ddab034f5253436835dead86b194e214bd99a6bd644a07dde7d.toml",
+      "sha256": "70cc24a3641dcb9d05e470529326dce964be7646ed4b53209ad385100bfa75b8"
+    },
+    {
+      "path": "ipc/steamclient/62f3614624ed166d39f29b554aca7ba1256d1c0059d3a6a2bf753688a680173e.toml",
+      "sha256": "e37c80e2aaf9cb48635a27e7e175cfbd213fbae7115ecbe371380af37d3e0641"
+    },
+    {
+      "path": "ipc/steamclient/6fb52af47edc3d5aab466ddb8d5a229d2bbfd14af5d7e36f1374db8876b22307.toml",
+      "sha256": "bbaf4633741c3e185e4d0f83b1f5ef9437c37382b8281cf0d4200775319b86f9"
+    },
+    {
+      "path": "ipc/steamclient/78b1f41e23887767cd791bff63257d83f2a81599c5f0dabac1f36e1ed5a767e2.toml",
+      "sha256": "2accaa355e4acfe1c24026fea00e01602268785d44e02d7bcf75d247161d9082"
+    },
+    {
+      "path": "ipc/steamclient/78ee7a4b7b34ffdac47b26b9853e5ba35720d39e0ef83b4cfa17602e433d52e5.toml",
+      "sha256": "886bdd515d5e5b2faa8a366e8311db830b6222bd2902833a48be7e9c6d487d03"
+    },
+    {
+      "path": "ipc/steamclient/7d40f9ea6675193a7fa114f86e6dd57b753405be7c68915179e9a8b2b9786f57.toml",
+      "sha256": "7ac286a50838f3cb5052053e7443b3cd83d7101f85a7d2ce083db67e90215109"
+    },
+    {
+      "path": "ipc/steamclient/7f0518fc3dec6e7e8e40d6fa7c2d88d59763329a765b941dae965144da26aabb.toml",
+      "sha256": "7ac286a50838f3cb5052053e7443b3cd83d7101f85a7d2ce083db67e90215109"
+    },
+    {
+      "path": "ipc/steamclient/7f1e4d10f5cb0087f50c3f67a8e1adead62c913166cb3cf9105b8a64098ec3e7.toml",
+      "sha256": "1664c499e4e1099eeefde65a5c06814f621d3e347c205b090df4801e571b70cc"
+    },
+    {
+      "path": "ipc/steamclient/849aeca3899f5a9431f143257e659706e22f1d51cae547bf80b5b9bbd4aec0a0.toml",
+      "sha256": "d71575ef08809c5328bfc3c6209fbc4261652a86c5033140fe89aee8388e6439"
+    },
+    {
+      "path": "ipc/steamclient/86112382982fa855086f566b2fb8343290e798849029337dcfeecba0d5051b5e.toml",
+      "sha256": "d18b2d3d0b0c8016f5b68debf0d89f23571145fb37181ea23023f8e63e8f4d7d"
+    },
+    {
+      "path": "ipc/steamclient/873b9b6f6d98453b1ec1658f02ef6ed1376f95db7e9d5229571cf1ca4a34ad7b.toml",
+      "sha256": "bbaf4633741c3e185e4d0f83b1f5ef9437c37382b8281cf0d4200775319b86f9"
+    },
+    {
+      "path": "ipc/steamclient/8e7a322b26988b1f5b2996b5e66a9f3ed228e189a9cc3b394e30d1fbd109e989.toml",
+      "sha256": "86db859bd5c9fe5fa02571c94a688353777a09b29077d8a88aa39857b4a249cf"
+    },
+    {
+      "path": "ipc/steamclient/9cb6df39646878f9ea02279e39536f35746664a09096fc5dc7fbb12aff0c35ee.toml",
+      "sha256": "d1082a253f533c39d1f4fa45836247af9938282c8024f0fdfb34c12529693be5"
+    },
+    {
+      "path": "ipc/steamclient/9f663cf7aae950ea46265906edf17c5484b952fdc8d16afa628ae696e7b84831.toml",
+      "sha256": "4447a4242089c7f856343ba2d328ff97ec671b6e0e330246bc5078868ba50963"
+    },
+    {
+      "path": "ipc/steamclient/a0f1ce373e2c4b801ca8bada38433a6ca016acf814b58a2647a465f264460343.toml",
+      "sha256": "e3a81608161563be3945c6655c19d512fe107467c94e762e07f71c00828d69bc"
+    },
+    {
+      "path": "ipc/steamclient/a58f3cac3cb8fca5dde787af8bad99bb007a204fe7311bd734b7ca6dc0e79952.toml",
+      "sha256": "bbaf4633741c3e185e4d0f83b1f5ef9437c37382b8281cf0d4200775319b86f9"
+    },
+    {
+      "path": "ipc/steamclient/afd63785ca7399e3e79b01005535c41624508f3ad1c37676e55978223218763b.toml",
+      "sha256": "478839d8b7b7efb1b9614d0f66018e1ad116a19a167d4430ef53b2ffdc09d96a"
+    },
+    {
+      "path": "ipc/steamclient/caba4826aa3501039d095aee1843a6bfb270fb43a3ab4455b2d6733223579fee.toml",
+      "sha256": "012a06ed69570e3e82facd134af7ffc8138f9c030438371c80254d007cf4535b"
+    },
+    {
+      "path": "ipc/steamclient/ea23997e2b376df52bf9bbd3f6d2ba628c3b669b45381c03948fe209a7a0e36f.toml",
+      "sha256": "ca5fe3ff75ac924b20f95c82703df3c2143ebf2dd85f7e3c46700eff44d0ce5e"
+    },
+    {
+      "path": "ipc/steamclient/ec96d11e170da4da509a724a50a0a8407577502c9e2fa018e0f06f0ca294ffdc.toml",
+      "sha256": "201bd985aa65e484defee9dab4f934cd6c4b69a58f3ab663794716fad88a1394"
+    },
+    {
+      "path": "ipc/steamclient/f310e658367e4662859a8c6246d5b041ff17459546a765aade0539f4a759acc4.toml",
+      "sha256": "dbd18a2dc0c7708e3421deed0d04069d104d8dadb1261d6ec51fad2f91926d28"
+    },
+    {
+      "path": "ipc/steamclient/f7738d6d6af3ecffdae145d87be788f17fff6dbf36428dbe661f7dd35f3ad722.toml",
+      "sha256": "e3cd72a610ee1fdf24cc55419ec19b2e5193a09dd0689152a2ae6fdd7ab39bbb"
+    },
+    {
+      "path": "ipc/steamclient/fb916a146e36e109ebb49241f56f9cb99fabecf4f5caa7e2e73024d1038deee7.toml",
+      "sha256": "07f0ac9caa06f23e7144c4a6ee2eaf8fdf54b3a81def0b85b2f52139c4743e3b"
+    },
+    {
+      "path": "pattern/steamclient/0bf4de9af49894f0714dc52c4f79f61cd9ca8af92cdf212278693472b4a88f5f.toml",
+      "sha256": "e40e452e3f998b7c65ff9ea1ff5298fd8263743091b964a412002914f6792594"
+    },
+    {
+      "path": "pattern/steamclient/0e68d65dc938eda6104ba52b656ee525da624e7b5c9f09c3ba4131c27dc6f7ec.toml",
+      "sha256": "ef5acee30d8f5c1308d1377ea7f69d8b7dd42c76e88b32cd6033fead8ea8a16f"
+    },
+    {
+      "path": "pattern/steamclient/1429b2a8c3477e630011b4b5d0f81dce416c3b874d638f5ef700fb0ab2553c4a.toml",
+      "sha256": "82e6764bc987e294bd5a3c8224cddd125b2e81c04156a20f24d2471dfdcee018"
+    },
+    {
+      "path": "pattern/steamclient/1c00385f36c7c92c29d93e0396265cf61c23bd68cc96f1061f8e827f92e610bc.toml",
+      "sha256": "ad862b16fdab195edc88cf9e442a675e4e192bba60d183d2b967d94da4174832"
+    },
+    {
+      "path": "pattern/steamclient/1c61ae628cc4a9a367524d54445b21904212a68df1f1dd83a10cf33ab74aae19.toml",
+      "sha256": "e692006da3176c5427ae9f48589feee83fe3a5e1080eddd039ff870a950e1fa8"
+    },
+    {
+      "path": "pattern/steamclient/2582482f5387210c1f0de4b2ce7c7e2c463a33971e69aa602cc20bb3b9f7470a.toml",
+      "sha256": "4136dc8296afdedceb23543818859fb4b49539c497d3703aa9beb151eaddb060"
+    },
+    {
+      "path": "pattern/steamclient/276a6a1d76c5b9954a9841779a97736cc60f30fb62958e29cd22f365e95824b8.toml",
+      "sha256": "103ac66a36ed01cc950b4c9197f89c11dcf59184f00cd8a53b951e11a8803ffe"
+    },
+    {
+      "path": "pattern/steamclient/2a5c1b50bbc052bc725b488ca299902ab934fe26f710135a0207d6e8958c5542.toml",
+      "sha256": "2f541a2186f3fc625456b9a129e6a8ee34c0978696ccdc1edc281ee8391e6cd9"
+    },
+    {
+      "path": "pattern/steamclient/2fc31e60af8c176df62766ac3a84a458731b4ae0721e3b7a82ca1e328934e90e.toml",
+      "sha256": "f7e7d05807f0d9f6db3f88e032597c52526b0bb55735a33acbaa243c3faf9dd5"
+    },
+    {
+      "path": "pattern/steamclient/316c8327062485d08ac3e682e89d4c8fe54388d79fd1fe7902a8290959f1304d.toml",
+      "sha256": "b94749a695a0cf4b90859f62ef66f85a79eebbea22b014a485456a1693ce1590"
+    },
+    {
+      "path": "pattern/steamclient/324284481993b6a0cd2566b68c8d57dafea71d712265a73d96c5f80346d30ce3.toml",
+      "sha256": "4c1814d365c542df7417faef220ad660d4683358777d91bc7a9945255dc84513"
+    },
+    {
+      "path": "pattern/steamclient/37a353513e7c220ec5df4425cdc0cd62947bcab1c2207800bcb7b27963f731bb.toml",
+      "sha256": "057b5bf1a72e757b24da8b003c978d9b3e0c8f42eb388f086c2efcbb4c9fe9f1"
+    },
+    {
+      "path": "pattern/steamclient/38b75e0d99ce8a42165bf34c6dbb6efbe17071b17be2416d11c80538c50bd3ce.toml",
+      "sha256": "2974d4db4b8cb31a12657f0a8e36c41cc96afaf55a0a9fae578aa81d4f35c5a7"
+    },
+    {
+      "path": "pattern/steamclient/3905f113844f58e8c908979c97073bf16edd14e6af35d4705090e6b13c84154d.toml",
+      "sha256": "17338eb9e7bc6561577a14e1a501f99f1972237f651b0cc82fcaf7ca813e564d"
+    },
+    {
+      "path": "pattern/steamclient/3eda3b0a618c07037c4ef7496c6d69769e90519baf4c1c08daf79786448273e9.toml",
+      "sha256": "5debf306ce9c822ce5633a618dd9917c036404688dc781f0d17aaca57a41da60"
+    },
+    {
+      "path": "pattern/steamclient/3f864358fcf50e49e0a8c6bb8e1bf175e381f5628e4cd4997a59ca5e3976afe5.toml",
+      "sha256": "de5515944c83e46ee0da285ef5cd74acdead15c1b3b08c7391798c9924ec7ef2"
+    },
+    {
+      "path": "pattern/steamclient/44d99a1d170fbc33cca72b7e1edc5200f551687c54a5acacd8e1f6093476a520.toml",
+      "sha256": "628e52145f7ce4a7a48e4a353babbebd33ca4122df7a031c65c49eb720925d7f"
+    },
+    {
+      "path": "pattern/steamclient/4c58e110be8e1181413bbda456c6a48a5c1d5ff8b3da70376f9a6272221b690b.toml",
+      "sha256": "7243f0cb8e5467b233c2ee0dafe6f636ee59e740d09a2833e38e35b6a6f515cb"
+    },
+    {
+      "path": "pattern/steamclient/4e20ea4d442d1ac1cacb95bdf3ea7e2b12212dea99f970e66d71018b5c2ffa4c.toml",
+      "sha256": "000936b93d2ddde7507e9465f8e5257325085b5cc9a3023c81aa1a5b9079adbb"
+    },
+    {
+      "path": "pattern/steamclient/52ff7a513f8d5913a185ac8820eadb17d6e8e4144cd8fff36cc5bae6fa9d3fee.toml",
+      "sha256": "adeaddf04fa2f2f0226aa8af1b3be4ab29f71500ce9409ea548f44289d99cc30"
+    },
+    {
+      "path": "pattern/steamclient/616c6b8ab1960856adfbf938217607651bb18ce7f48bbd92ac772d31e9bbb35c.toml",
+      "sha256": "628e52145f7ce4a7a48e4a353babbebd33ca4122df7a031c65c49eb720925d7f"
+    },
+    {
+      "path": "pattern/steamclient/61dd80e84a1c5ddab034f5253436835dead86b194e214bd99a6bd644a07dde7d.toml",
+      "sha256": "e657dadf4ce421e1b868dfa19b84fdc01d68c63f8540dfa75a5a22345e4deec3"
+    },
+    {
+      "path": "pattern/steamclient/62f3614624ed166d39f29b554aca7ba1256d1c0059d3a6a2bf753688a680173e.toml",
+      "sha256": "0e2f18966d51522afb2ec4102ecdc82da971a3d5ee9aba3afc55b0f3dc340110"
+    },
+    {
+      "path": "pattern/steamclient/6fb52af47edc3d5aab466ddb8d5a229d2bbfd14af5d7e36f1374db8876b22307.toml",
+      "sha256": "ae38e9a561d1078ec855be045fa3e7ca7282a5285975b1f0296103e726d39d61"
+    },
+    {
+      "path": "pattern/steamclient/78ee7a4b7b34ffdac47b26b9853e5ba35720d39e0ef83b4cfa17602e433d52e5.toml",
+      "sha256": "a284c67160543a97051a21073fdf7b6c1e284c46bcf7231cad72ac2b8da1f7e6"
+    },
+    {
+      "path": "pattern/steamclient/7d40f9ea6675193a7fa114f86e6dd57b753405be7c68915179e9a8b2b9786f57.toml",
+      "sha256": "71dd5e56a3b71fa8fa615685d259fb70450f0bec0948848fbdc3f1a111e33f9d"
+    },
+    {
+      "path": "pattern/steamclient/7f0518fc3dec6e7e8e40d6fa7c2d88d59763329a765b941dae965144da26aabb.toml",
+      "sha256": "71dd5e56a3b71fa8fa615685d259fb70450f0bec0948848fbdc3f1a111e33f9d"
+    },
+    {
+      "path": "pattern/steamclient/7f1e4d10f5cb0087f50c3f67a8e1adead62c913166cb3cf9105b8a64098ec3e7.toml",
+      "sha256": "e05515c5abcc528e7dcf020ad304996a5e25c9d7ec9edf3a97e5e6b900e94f74"
+    },
+    {
+      "path": "pattern/steamclient/849aeca3899f5a9431f143257e659706e22f1d51cae547bf80b5b9bbd4aec0a0.toml",
+      "sha256": "594c33602b9f0ce9d40ab4457dd1da0186fc1859c6d875509b1d7db7e74f9c72"
+    },
+    {
+      "path": "pattern/steamclient/86112382982fa855086f566b2fb8343290e798849029337dcfeecba0d5051b5e.toml",
+      "sha256": "f07ee90bdf824e7c551d8f929f3796e8fc7b31d1f0fcd9b41eb1359ebc7b4e05"
+    },
+    {
+      "path": "pattern/steamclient/873b9b6f6d98453b1ec1658f02ef6ed1376f95db7e9d5229571cf1ca4a34ad7b.toml",
+      "sha256": "ae38e9a561d1078ec855be045fa3e7ca7282a5285975b1f0296103e726d39d61"
+    },
+    {
+      "path": "pattern/steamclient/8e7a322b26988b1f5b2996b5e66a9f3ed228e189a9cc3b394e30d1fbd109e989.toml",
+      "sha256": "53f1a80687dd52cee5797d1141e527bfcadceb62879b98bb3e4493ccdd27c3f1"
+    },
+    {
+      "path": "pattern/steamclient/975a8b91400c076f2d9669ec0cabd5e301274e97f6272778783762336b535af7.toml",
+      "sha256": "aeb1635d8f39cc01884cfcd5a7c395341b7e659c8a83310435b24024523eeb8e"
+    },
+    {
+      "path": "pattern/steamclient/9cb6df39646878f9ea02279e39536f35746664a09096fc5dc7fbb12aff0c35ee.toml",
+      "sha256": "0b09f3b8dcb9980711f2ea60425e93ae4ed500698af6b2b18c1133a662027a22"
+    },
+    {
+      "path": "pattern/steamclient/9f663cf7aae950ea46265906edf17c5484b952fdc8d16afa628ae696e7b84831.toml",
+      "sha256": "ef9dbc511a6e526f13c2910bdc28742efa6f12969e0562a29b1ce1a2db90b02f"
+    },
+    {
+      "path": "pattern/steamclient/a0f1ce373e2c4b801ca8bada38433a6ca016acf814b58a2647a465f264460343.toml",
+      "sha256": "60aae11fb548da517aa20c4f81394436355a408a11111c6c26dd5dbc0d411ca3"
+    },
+    {
+      "path": "pattern/steamclient/a58f3cac3cb8fca5dde787af8bad99bb007a204fe7311bd734b7ca6dc0e79952.toml",
+      "sha256": "ae38e9a561d1078ec855be045fa3e7ca7282a5285975b1f0296103e726d39d61"
+    },
+    {
+      "path": "pattern/steamclient/aa44418f43ed50e0229102fa7c349fb0f35b63070c56ea285ca8dd07b2b16009.toml",
+      "sha256": "f7d1132de6274ea1c29464f16a67a2bb58f315d2fca6ffe228953721ee3dd4a5"
+    },
+    {
+      "path": "pattern/steamclient/afd63785ca7399e3e79b01005535c41624508f3ad1c37676e55978223218763b.toml",
+      "sha256": "05b2f07b1d5913c4f9a23d632a631a17513a3423ad3022268f538b471075dc35"
+    },
+    {
+      "path": "pattern/steamclient/caba4826aa3501039d095aee1843a6bfb270fb43a3ab4455b2d6733223579fee.toml",
+      "sha256": "2f541a2186f3fc625456b9a129e6a8ee34c0978696ccdc1edc281ee8391e6cd9"
+    },
+    {
+      "path": "pattern/steamclient/ec96d11e170da4da509a724a50a0a8407577502c9e2fa018e0f06f0ca294ffdc.toml",
+      "sha256": "fea21fa2e928ddf590082c7fc22b7621c45340dc8f2c0a9b2c17df774884594d"
+    },
+    {
+      "path": "pattern/steamclient/f310e658367e4662859a8c6246d5b041ff17459546a765aade0539f4a759acc4.toml",
+      "sha256": "914025e169e476cce79ada873459a4c7d2e1d87f307a97d80c445d46b9c8f234"
+    },
+    {
+      "path": "pattern/steamclient/f7738d6d6af3ecffdae145d87be788f17fff6dbf36428dbe661f7dd35f3ad722.toml",
+      "sha256": "a74a7756dd9fbc88797585f5bb1c78600a9b831c496549de0bf4ceb4eb9afcdf"
+    },
+    {
+      "path": "pattern/steamclient/fb916a146e36e109ebb49241f56f9cb99fabecf4f5caa7e2e73024d1038deee7.toml",
+      "sha256": "509098c021a2e0ba2763ef48074027433cbf5625fb638f4b2643609d0bdfcb51"
+    },
+    {
+      "path": "pattern/steamui/067e232ff8dea355142f5d8065924f5078afbb907fcf10ad6700fa44106ab67f.toml",
+      "sha256": "ded5a875fa6f54ece14dfbe6cc609c4e87105fac07481d43ce7165691e385cd7"
+    },
+    {
+      "path": "pattern/steamui/1489a0d7ab2a78b977acd1936c41d4c3886f40afcdff5cc11713309df3f7739c.toml",
+      "sha256": "302a6a881378d14c1f4cfeea729a815bac0b6fc887d4684085e2b10cc62d4d17"
+    },
+    {
+      "path": "pattern/steamui/23e9c7f9b11336b0d7c8b6234fc6ea9b800e12f5f3774be1a05bf2b37034acd5.toml",
+      "sha256": "c74f5db834d2bdf7a9bcbb95c03dbffff126e45c5f0365f6026df498e8594669"
+    },
+    {
+      "path": "pattern/steamui/24075f518c2428e9a3129bb062bc56cf96d9d1eafbfd16c94855beb8acaae516.toml",
+      "sha256": "302a6a881378d14c1f4cfeea729a815bac0b6fc887d4684085e2b10cc62d4d17"
+    },
+    {
+      "path": "pattern/steamui/24fc4ac26c37328104641560eec868b5d9960a6bd4e0ef83018f5a32c4ba4760.toml",
+      "sha256": "63bbf36f998dfeb324ebc9da90d6f4fbf1ec6b86876b0d7d201fd0dc7835bd4c"
+    },
+    {
+      "path": "pattern/steamui/2a59e23adb9b2926515e79affd8a0940522187fa962127d0eddbb823a1c96753.toml",
+      "sha256": "ab9286f6205336c9be0049d64325311384c26becbdb7b378a2ffc4976ebf5ae9"
+    },
+    {
+      "path": "pattern/steamui/2c0d15c9ce10b371274d6448c78df35808c07905b1a0e834d8c04a76999dd75d.toml",
+      "sha256": "33bae5db620c15a4fdd18f363ca9535503ae72573c649331bb9a49c5c83180c8"
+    },
+    {
+      "path": "pattern/steamui/354cc11332d1077332a332e760794f81dcdd9b3d8640fe81a278f5ac0778cc4a.toml",
+      "sha256": "91a19e22036b071a6997b8dc833b059716f92bcf1b450c3b9ea5793377de502d"
+    },
+    {
+      "path": "pattern/steamui/4196456557bc52c22ddf71674a899f89aa58132ed4a1b2a19f1920e6c34aaf50.toml",
+      "sha256": "ab9286f6205336c9be0049d64325311384c26becbdb7b378a2ffc4976ebf5ae9"
+    },
+    {
+      "path": "pattern/steamui/4730bffa391f279163f7dd005407e81c53ce1684e8caf763d216645fd852dc6c.toml",
+      "sha256": "bf1761baccaadb436dd81fffbe108dc3d07758982a3bad293a925b51c43f5908"
+    },
+    {
+      "path": "pattern/steamui/48b4958452ec0a6c62d5471161ddef6640758ba915bd08422e6f1743dff65367.toml",
+      "sha256": "44ba2b454535f3052b4a7530efc2a924908853a5c72be2db660ffeaf5b142e58"
+    },
+    {
+      "path": "pattern/steamui/55a42fc091aee1aa68e6901f3647d732c30f1ad7aeb037ec7b0c425e8029defd.toml",
+      "sha256": "faac5597ec72227a0c1a9652d9816041fdc477b20c82b7e8f67de2548996400c"
+    },
+    {
+      "path": "pattern/steamui/5a591020c7654fee3782e8c79110f814b7f938b9ab7dc91954d0bdf86ff88761.toml",
+      "sha256": "2a49ffad4dbd70c70f8ba4e0da8b0cf124425c75e6860781f136cfa1167970d6"
+    },
+    {
+      "path": "pattern/steamui/5e51958e9d1c6098fb7ce6c6d966fe4ee94dcf9fa2de6a2a68c2487cc8b443eb.toml",
+      "sha256": "57bf3516c3cc0986467f73245edc2f923bcd5c0265efc1ab88a8a561f9bcec5c"
+    },
+    {
+      "path": "pattern/steamui/5eff5e734e5c6eba7a3491c5941f38152d56a17c21f30f6968c5a723e580067d.toml",
+      "sha256": "1555452b0da8c6f018adc8256c71ab49b1473fd78086742eb5b035c49426d656"
+    },
+    {
+      "path": "pattern/steamui/67953a4ba41dc8a2028c38018e57fbb9832f010dee465b4d8793401ed465367e.toml",
+      "sha256": "913d8f89c39bef6166e60b934223f56b4339a62a50b6d611f441fa91a1517b3f"
+    },
+    {
+      "path": "pattern/steamui/68187911641a0c19b45a6449937da6a3253fd3e62ab6f5fd1b406d638eef8c08.toml",
+      "sha256": "bf1761baccaadb436dd81fffbe108dc3d07758982a3bad293a925b51c43f5908"
+    },
+    {
+      "path": "pattern/steamui/6d60713af5a94815c6f6be21a45b17c195bfd4742a5096d8af4d89af60dd4e8a.toml",
+      "sha256": "bcd7a6a112159e1522a46edcaaf4c54f9278aa0a1f1a97df70a892f844279c71"
+    },
+    {
+      "path": "pattern/steamui/777150c2f5bfb6edf4e1400305a8496082adb52e1b63e0f60eaf6d585db3a25e.toml",
+      "sha256": "b86a5717298741872b7945bf40322f89f067dd48de38475fc27c9d27b7708a1e"
+    },
+    {
+      "path": "pattern/steamui/7a72275b5efc6781a964f6a8e5414ea2226c4a0a64a82e79b9e7d501dfcc3b57.toml",
+      "sha256": "da4323b9769829ea695a54bffcf2c0485c0b6b14c35b2cb55ffbe4499466670a"
+    },
+    {
+      "path": "pattern/steamui/82b1c925903fc25d3612e45b061331e46e0bef3e2be8109ac845375ee7d1c98e.toml",
+      "sha256": "91a19e22036b071a6997b8dc833b059716f92bcf1b450c3b9ea5793377de502d"
+    },
+    {
+      "path": "pattern/steamui/86d8b97a889fc3f663b1a156de6f169f9a642acaa79bc184328aca18783c7ba4.toml",
+      "sha256": "e9b9345a47478191cd9852a0644f0a5a306892caf21e12ca1053ae5598ec1590"
+    },
+    {
+      "path": "pattern/steamui/8dab610a1b950419a3394059d436a026d89fa057404b7051b837c1249f404d47.toml",
+      "sha256": "de8c6a32ba81239d52a4c0211d8a7a286c9ba05fca44d111327a69148710d304"
+    },
+    {
+      "path": "pattern/steamui/94a3ea4f2d854366ae7218b9746b0acadc2f1de2fd867bf785880c04a05eb888.toml",
+      "sha256": "bcd7a6a112159e1522a46edcaaf4c54f9278aa0a1f1a97df70a892f844279c71"
+    },
+    {
+      "path": "pattern/steamui/9b19c4dd10d5f1115fb0e62d7c9e79cabcd0b7e6caabe010b1d3912afac247c9.toml",
+      "sha256": "0a501254e4e287cab964c88d05cfa3f3fd540ef2ca21f0b54cc21d85475cac65"
+    },
+    {
+      "path": "pattern/steamui/a211ed35fc55df64d5a04c290b5ee07f138b35d72b86559ae074087129a59234.toml",
+      "sha256": "26b191066bab7b5548b5f293a4b4f8cf3d7e007dcf9fa25d6b0a00d87e3866cd"
+    },
+    {
+      "path": "pattern/steamui/a252fac56b29d6653bbd3e36d466db38cf3542970561c02fb25622bc31048fea.toml",
+      "sha256": "1b0d1c0f6c98343e1679074a46dc64b6e618c383301f17c81fe3161e1628d338"
+    },
+    {
+      "path": "pattern/steamui/a2c0c59cdfa03b1d765105e046b30507f1182eab2f86a7fe3c7e7e5b6d2c92c6.toml",
+      "sha256": "4c82247b4eaaade7d0fcecd18120df2d439b2efe8b190e20f60106fe5d00a4ac"
+    },
+    {
+      "path": "pattern/steamui/af6ca9193dd6d502fad83d4a51ea29fe156699c2dfcf5739f9f70ca659d2b83d.toml",
+      "sha256": "f2f40aa38bec2c7072bd25f09fb0cc7b8d24ffd884c6d3bf75352e1e2895fe37"
+    },
+    {
+      "path": "pattern/steamui/b535cf985ec59de206c3816ecfbe6ce7a6daff1c3f1f3ca03f80f52ecfbdef23.toml",
+      "sha256": "bf9fa46b5aa63f5f3d4641a8bb515e6e653a8ab300248dc050f41610647d7b4d"
+    },
+    {
+      "path": "pattern/steamui/b5997b894dcf22bdf0555717455e5b01fc2f32339d9f77cb5fcfb9736ca9eb59.toml",
+      "sha256": "c96e2636a89da9dd333f76c3b9954d4cc7534fcc149e1e16bcf4d1b5bfd558f9"
+    },
+    {
+      "path": "pattern/steamui/c1b8c177fb9ec2451b63a6b8b7a896287c96bba34d55e167d17d4138d23f7e2a.toml",
+      "sha256": "ca5f87d1c6406112480373b793aefd832ee70475d176aa1797a34ce70997574a"
+    },
+    {
+      "path": "pattern/steamui/cb387adefbbac64a3c1490d4275d00daf3a1e0219b4580726ef7681db7429278.toml",
+      "sha256": "44ba2b454535f3052b4a7530efc2a924908853a5c72be2db660ffeaf5b142e58"
+    },
+    {
+      "path": "pattern/steamui/d180de613bcff54848e983e7bb30719a6750aa2c2e204f5eb2bd062865f1ee69.toml",
+      "sha256": "45718aba80c9ae2bd0603bc163bff69b52e020359bea029702fe91cfa58773e5"
+    },
+    {
+      "path": "pattern/steamui/d2d05f99b99e6b062646a27325fd09d8c8ef27269abed85a27104eb290d975fc.toml",
+      "sha256": "b025ba266f30693a1a67f745afce084d1b22efb89e2e3d30a9d53a774e9f59b9"
+    },
+    {
+      "path": "pattern/steamui/d581c949864fb1801f0ccead21685be7698a181b306356ca860a2a59aebb93de.toml",
+      "sha256": "302a6a881378d14c1f4cfeea729a815bac0b6fc887d4684085e2b10cc62d4d17"
+    },
+    {
+      "path": "pattern/steamui/d856003fac46c0a68b2c67cdbd2fef810dc031a94bf8671207f894dbd0b7793a.toml",
+      "sha256": "44ba2b454535f3052b4a7530efc2a924908853a5c72be2db660ffeaf5b142e58"
+    },
+    {
+      "path": "pattern/steamui/dab7efe2822336a3e187d822288aaa1404b415615e3f1b755c23739885620134.toml",
+      "sha256": "b025ba266f30693a1a67f745afce084d1b22efb89e2e3d30a9d53a774e9f59b9"
+    },
+    {
+      "path": "pattern/steamui/df9b0dd522734b58d9820224c5b41ebd577c3877f00968ca9a72f9e00d6bd718.toml",
+      "sha256": "e85fe9ab3f37214c980235ed6994c0a813957af84a2fcbb67036521d9d1e4261"
+    },
+    {
+      "path": "pattern/steamui/e1f4421bbf00e504eef8b0a6d5ecbd6785792567b813436bcb24dbafee55b316.toml",
+      "sha256": "28feb0bc09b073c2cde574b211139072ef08035ae5601e659fc2492908d34b37"
+    },
+    {
+      "path": "pattern/steamui/f00317327988368da06b70fff8071b0a91a3b2124ffab6e63eceda943ce6f3e0.toml",
+      "sha256": "91a19e22036b071a6997b8dc833b059716f92bcf1b450c3b9ea5793377de502d"
+    },
+    {
+      "path": "pattern/steamui/f0042d1a2dd6ce6c8a48ca7e47278daef61cab474c696aee71249efa3aaf39f2.toml",
+      "sha256": "1396534036ee70a2168028ed13dfade194322bd7695c81c0fb58c97d26d1b7d4"
+    },
+    {
+      "path": "pattern/steamui/f35533b57f5b4c8a7c1325be26cc63ec2ba43a998c3c2bf81a1701498ba99335.toml",
+      "sha256": "a5e8b749b6b72da08898c388042a7d90a66818b1c1c11c1662e013288f281261"
+    },
+    {
+      "path": "pattern/steamui/f560ce33bbe3a2039e56cc24ecbfff2a3097520af105e9c5509a0d5dc04d12b8.toml",
+      "sha256": "515e908462e2024926e534f93360b36458ba61177f8981eda5f5b3617a007788"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+<Window x:Class="OpenSteamKitten.UpdateProgressWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="正在更新"
+        Width="430"
+        Height="165"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="#FF07111E"
+        Foreground="#FFF8FAFC">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="正在更新玉兔 SteamTools"
+                   FontSize="16"
+                   FontWeight="SemiBold"/>
+
+        <TextBlock x:Name="StatusText"
+                   Grid.Row="1"
+                   Margin="0,12,0,10"
+                   Text="正在准备更新..."
+                   FontSize="13"
+                   Foreground="#FFD5E7DF"/>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="64"/>
+            </Grid.ColumnDefinitions>
+
+            <ProgressBar x:Name="UpdateProgressBar"
+                         Height="8"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="0"
+                         Margin="0,0,14,0"
+                         VerticalAlignment="Center"
+                         Foreground="#FF21D07A"
+                         Background="#FF142437"/>
+
+            <TextBlock x:Name="PercentText"
+                       Grid.Column="1"
+                       Text="0%"
+                       FontSize="12"
+                       Foreground="#FFA9C7BA"
+                       MinWidth="44"
+                       TextAlignment="Right"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Center"/>
+        </Grid>
+    </Grid>
+</Window>

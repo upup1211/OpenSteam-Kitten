@@ -11,7 +11,7 @@ namespace OpenSteamKitten.Services
     /// </summary>
     public sealed class GameVisibilityService : IDisposable
     {
-        private const string SettingsKeyPath = @"Software\OpenSteamKitten";
+        private const string SettingsKeyPath = @"Software\YutuSteamTools";
         private const string HideInGameValueName = "HideFloatingWindowInGame";
 
         private readonly Action<bool> _onSteamOverlayStateChanged;
@@ -29,7 +29,8 @@ namespace OpenSteamKitten.Services
             try
             {
                 using var key = Registry.CurrentUser.OpenSubKey(SettingsKeyPath);
-                return Convert.ToInt32(key?.GetValue(HideInGameValueName, 0)) == 1;
+                object? value = key?.GetValue(HideInGameValueName, 0);
+                return Convert.ToInt32(value ?? 0) == 1;
             }
             catch { return false; }
         }

@@ -7,14 +7,30 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>OpenSteamKitten</AssemblyName>
+    <AssemblyName>YutuSteamTools</AssemblyName>
     <RootNamespace>OpenSteamKitten</RootNamespace>
+    <ApplicationIcon>Resources\branding\yutu-steam.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="Resources\dlls\**\*" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\VERSION" CopyToOutputDirectory="PreserveNewest" Link="VERSION" />
-    <None Include="version.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Resources\branding\**\*"
+             Exclude="Resources\branding\yutu-steam.png"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+    <None Include="Resources\dlls\**\*"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Include="..\VERSION"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true"
+          Link="VERSION" />
+    <None Include="version.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
   </ItemGroup>
 
 </Project>

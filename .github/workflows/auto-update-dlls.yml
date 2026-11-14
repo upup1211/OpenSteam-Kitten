@@ -1,4 +1,4 @@
-name: Auto Update OpenSteamTool DLLs
+name: Auto Update yutu-steamtools DLLs
 
 on:
   schedule:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   check-and-update:
-    if: github.repository == 'justamokou/OpenSteam-Kitten'
+    if: github.repository == 'upup1211/OpenSteam-Kitten'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -131,14 +131,14 @@ jobs:
             exit 0
           fi
 
-          CURRENT_KITTEN_VERSION="$(cat VERSION 2>/dev/null | tr -d '[:space:]' || echo "1.4.0")"
-          NEW_KITTEN_VERSION="$(increment_last_version "$CURRENT_KITTEN_VERSION")"
+          CURRENT_YUTU_VERSION="$(cat VERSION 2>/dev/null | tr -d '[:space:]' || echo "1.5.0")"
+          NEW_YUTU_VERSION="$(increment_last_version "$CURRENT_YUTU_VERSION")"
 
           echo "need_update=true" >> "$GITHUB_OUTPUT"
-          echo "new_version=$NEW_KITTEN_VERSION" >> "$GITHUB_OUTPUT"
+          echo "new_version=$NEW_YUTU_VERSION" >> "$GITHUB_OUTPUT"
           echo "same_core_version=$SAME_VERSION" >> "$GITHUB_OUTPUT"
           echo "content_changed=$CONTENT_CHANGED" >> "$GITHUB_OUTPUT"
-          echo "New kitten version: $NEW_KITTEN_VERSION"
+          echo "New yutu version: $NEW_YUTU_VERSION"
 
       - name: Apply incoming DLLs and write source manifest
         if: steps.check.outputs.need_update == 'true'
@@ -208,6 +208,8 @@ jobs:
             -r win-x64 \
             --self-contained false \
             /p:PublishSingleFile=true \
+            /p:IncludeNativeLibrariesForSelfExtract=true \
+            /p:EnableWindowsTargeting=true \
             -o dist/publish
 
       - name: Create ZIP package and release manifest
@@ -251,18 +253,19 @@ jobs:
             local sha size
             sha=$(sha256sum "$path" | awk '{print $1}')
             size=$(stat -c '%s' "$path")
-            jq -n --arg name "$name" --arg sha "$sha" --argjson size "$size" '{name:$name,sha256:$sha,size:$size}'
+            jq -n --arg name "$name" --arg sha "$sha" --argjson size "$size" '{name:$name,url:$name,sha256:$sha,size:$size}'
           }
 
           mkdir -p dist
-          ZIP_NAME="OpenSteamKitten-${{ steps.check.outputs.new_version }}-Release.zip"
+          APP_EXE_NAME="YutuSteamTools.exe"
+          ZIP_NAME="YutuSteamTools-${{ steps.check.outputs.new_version }}-Release.zip"
           ZIP_PATH="dist/$ZIP_NAME"
 
           manifest_json \
             "${{ steps.check.outputs.new_version }}" \
             "${{ steps.upstream.outputs.tag }}" \
             'null' \
-            "OpenSteamKitten.exe" "dist/publish/OpenSteamKitten.exe" \
+            "$APP_EXE_NAME" "dist/publish/$APP_EXE_NAME" \
             "VERSION" "dist/publish/VERSION" \
             "Resources/dlls/OpenSteamTool.dll" "dist/publish/Resources/dlls/OpenSteamTool.dll" \
             "Resources/dlls/dwmapi.dll" "dist/publish/Resources/dlls/dwmapi.dll" \
@@ -271,7 +274,7 @@ jobs:
             > dist/publish/version.json
 
           cd dist/publish
-          zip -r "../$ZIP_NAME" OpenSteamKitten.exe VERSION version.json Resources/
+          zip -r "../$ZIP_NAME" "$APP_EXE_NAME" VERSION version.json Resources/
           cd ../..
 
           PKG_JSON=$(package_json "$ZIP_NAME" "$ZIP_PATH")
@@ -279,7 +282,7 @@ jobs:
             "${{ steps.check.outputs.new_version }}" \
             "${{ steps.upstream.outputs.tag }}" \
             "$PKG_JSON" \
-            "OpenSteamKitten.exe" "dist/publish/OpenSteamKitten.exe" \
+            "$APP_EXE_NAME" "dist/publish/$APP_EXE_NAME" \
             "VERSION" "dist/publish/VERSION" \
             "Resources/dlls/OpenSteamTool.dll" "dist/publish/Resources/dlls/OpenSteamTool.dll" \
             "Resources/dlls/dwmapi.dll" "dist/publish/Resources/dlls/dwmapi.dll" \
@@ -297,7 +300,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add OpenSteamKitten/Resources/dlls/ VERSION OpenSteamKitten/version.json
-          git diff --cached --quiet || git commit -m "Auto-update: OpenSteamTool ${{ steps.upstream.outputs.tag }} -> Kitten v${{ steps.check.outputs.new_version }}"
+          git diff --cached --quiet || git commit -m "Auto-update: OpenSteamTool ${{ steps.upstream.outputs.tag }} -> Yutu v${{ steps.check.outputs.new_version }}"
           git push
 
       - name: Create Release
@@ -315,13 +318,13 @@ jobs:
             - 发布清单 `version.json` 包含 zip 与关键文件 SHA256，用于客户端校验
 
             ### 版本信息
-            - OpenSteam Kitten: v${{ steps.check.outputs.new_version }}
+            - 玉兔 SteamTools: v${{ steps.check.outputs.new_version }}
             - OpenSteamTool 内核: ${{ steps.upstream.outputs.tag }}
 
             ### 下载
-            下载 `OpenSteamKitten-${{ steps.check.outputs.new_version }}-Release.zip` 并解压到任意位置，运行 `OpenSteamKitten.exe` 即可。
+            下载 `YutuSteamTools-${{ steps.check.outputs.new_version }}-Release.zip` 并解压到任意位置，运行 `YutuSteamTools.exe` 即可。
 
-            必须保持 `OpenSteamKitten.exe` 和 `Resources` 文件夹在同一目录下。建议放在可写目录（桌面/Documents 等），以便使用程序内置的自动更新功能。
+            必须保持 `YutuSteamTools.exe`、`VERSION`、`version.json` 和 `Resources` 文件夹在同一目录下。
 
             首次运行如提示需要 .NET 6 Desktop Runtime，Windows 会自动引导安装。
 
@@ -340,7 +343,7 @@ jobs:
             本版本由 GitHub Actions 自动构建并发布。
             上游更新日志：https://github.com/OpenSteam001/OpenSteamTool/releases/tag/v${{ steps.upstream.outputs.tag }}
           files: |
-            dist/OpenSteamKitten-${{ steps.check.outputs.new_version }}-Release.zip
+            dist/YutuSteamTools-${{ steps.check.outputs.new_version }}-Release.zip
             dist/publish/version.json
           draft: false
           prerelease: false

@@ -1,4 +1,4 @@
-## OpenSteam Kitten - .gitignore
+## OpenSteam Yutu - .gitignore
 
 # Build results
 [Dd]ebug/
@@ -90,3 +90,4 @@ AGENTS.md
 # 发布产物（统一输出目录 dist/，绝不散落根目录）
 dist/
 /OpenSteamKitten-*.zip
+/OpenSteamYutu-*.zip

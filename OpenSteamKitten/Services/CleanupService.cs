@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using OpenSteamKitten.Utils;
-using MessageBox = System.Windows.MessageBox;
+using MessageBox = OpenSteamKitten.YutuMessageBox;
 using MessageBoxButton = System.Windows.MessageBoxButton;
 using MessageBoxImage = System.Windows.MessageBoxImage;
 using MessageBoxResult = System.Windows.MessageBoxResult;
@@ -13,10 +13,10 @@ using MessageBoxResult = System.Windows.MessageBoxResult;
 namespace OpenSteamKitten.Services
 {
     /// <summary>
-    /// 清理 OpenSteamTool 写入 Steam 目录的产物。支持按类别独立清理：
+    /// 清理玉兔 SteamTools 写入 Steam 目录的产物。支持按类别独立清理：
     ///   Dll      — 3 个内核 DLL（删除前需关闭 Steam，文件被占用）。
     ///   Lua      — config/lua/*.lua。
-    ///   Manifest — config/depotcache/*.manifest（仅 .manifest，不动 .bin 等 Steam 缓存）。
+    ///   Manifest — depotcache/*.manifest（仅 .manifest，不动 .bin 等 Steam 缓存）。
     /// 对称反向操作——只删「安装路径」曾写入的东西，绝不越界删 Steam 自身文件。
     /// 提示流程仿 InstallService：占用提示（仅 Dll）→ 确认 → 执行 → 结果。
     /// </summary>
@@ -49,7 +49,30 @@ namespace OpenSteamKitten.Services
                 return;
             }
 
-            // 仅清理 DLL 时需关闭 Steam（DLL 被 Steam 进程占用）；lua/manifest 不被占用，可在线删
+            // 确认框：仅列出本次范围内的数量 + 风险说明
+            var confirmSb = new StringBuilder();
+            confirmSb.AppendLine("确认清理以下内容？\n");
+            if (scope.HasFlag(CleanupScope.Dll))      confirmSb.AppendLine($"• 内核 DLL：{counts.Dll} 个");
+            if (scope.HasFlag(CleanupScope.Lua))      confirmSb.AppendLine($"• Lua 配置：{counts.Lua} 个");
+            if (scope.HasFlag(CleanupScope.Manifest)) confirmSb.AppendLine($"• Manifest 清单：{counts.Manifest} 个");
+            confirmSb.AppendLine();
+            confirmSb.AppendLine("将删除玉兔 SteamTools 写入 Steam 目录的对应文件。");
+            if (scope.HasFlag(CleanupScope.Manifest))
+                confirmSb.AppendLine("仅删除 .manifest 文件，不影响 Steam 自身的其它缓存。");
+            if (scope.HasFlag(CleanupScope.Dll))
+                confirmSb.AppendLine("\n删除后请重启 Steam 使更改生效。");
+            else
+                confirmSb.AppendLine("\n文件会立即删除，Steam 界面通常需要重启后完全刷新。");
+
+            var confirm = MessageBox.Show(confirmSb.ToString(), "确认清理",
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes)
+            {
+                MessageBox.Show("已取消清理。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // 仅清理 DLL 时需关闭 Steam（DLL 被 Steam 进程占用）；lua/manifest 文件可在线删除。
             if (scope.HasFlag(CleanupScope.Dll))
             {
                 var lockedFiles = new List<string>();
@@ -77,29 +100,6 @@ namespace OpenSteamKitten.Services
                 }
             }
 
-            // 确认框：仅列出本次范围内的数量 + 风险说明
-            var confirmSb = new StringBuilder();
-            confirmSb.AppendLine("确认清理以下内容？\n");
-            if (scope.HasFlag(CleanupScope.Dll))      confirmSb.AppendLine($"• 内核 DLL：{counts.Dll} 个");
-            if (scope.HasFlag(CleanupScope.Lua))      confirmSb.AppendLine($"• Lua 配置：{counts.Lua} 个");
-            if (scope.HasFlag(CleanupScope.Manifest)) confirmSb.AppendLine($"• Manifest 清单：{counts.Manifest} 个");
-            confirmSb.AppendLine();
-            confirmSb.AppendLine("将删除 OpenSteamTool 注入 Steam 的相应文件。");
-            if (scope.HasFlag(CleanupScope.Manifest))
-                confirmSb.AppendLine("仅删除 .manifest 文件，不影响 Steam 自身的其它缓存。");
-            if (scope.HasFlag(CleanupScope.Dll))
-                confirmSb.AppendLine("\n删除后请重启 Steam 使更改生效。");
-            else
-                confirmSb.AppendLine("\n无需重启 Steam，删除立即生效。");
-
-            var confirm = MessageBox.Show(confirmSb.ToString(), "确认清理",
-                MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes)
-            {
-                MessageBox.Show("已取消清理。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
             // 执行删除
             var deletedDlls = new List<string>();
             var failed = new List<string>();
@@ -118,7 +118,7 @@ namespace OpenSteamKitten.Services
             if (scope.HasFlag(CleanupScope.Lua))
                 await DeleteByPatternAsync(Path.Combine(steamPath, "config", "lua"), "*.lua", () => deletedLua++, failed);
             if (scope.HasFlag(CleanupScope.Manifest))
-                await DeleteByPatternAsync(Path.Combine(steamPath, "config", "depotcache"), "*.manifest", () => deletedManifest++, failed);
+                await DeleteByPatternAsync(_steamPathService.GetDepotCacheDirectory(), "*.manifest", () => deletedManifest++, failed);
 
             // 结果框
             var msg = new StringBuilder();
@@ -131,14 +131,14 @@ namespace OpenSteamKitten.Services
             if (scope.HasFlag(CleanupScope.Dll))
                 msg.AppendLine("\n请重启 Steam 使更改生效。");
             else
-                msg.AppendLine("\n无需重启 Steam，已立即生效。");
+                msg.AppendLine("\n文件已删除，建议重启 Steam 让界面完全刷新。");
 
             MessageBox.Show(msg.ToString(), "清理完成", MessageBoxButton.OK,
                 failed.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
 
         /// <summary>统计范围内各类待删文件数量（不删除）。</summary>
-        private static CleanupCounts CountTargets(string steamPath, CleanupScope scope)
+        private CleanupCounts CountTargets(string steamPath, CleanupScope scope)
         {
             var c = new CleanupCounts();
             if (scope.HasFlag(CleanupScope.Dll))
@@ -154,7 +154,7 @@ namespace OpenSteamKitten.Services
 
             if (scope.HasFlag(CleanupScope.Manifest))
             {
-                string depotDir = Path.Combine(steamPath, "config", "depotcache");
+                string depotDir = _steamPathService.GetDepotCacheDirectory();
                 try { if (Directory.Exists(depotDir)) c.Manifest = Directory.EnumerateFiles(depotDir, "*.manifest").Count(); }
                 catch { /* 同上 */ }
             }

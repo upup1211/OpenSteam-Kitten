@@ -1,6 +1,9 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Forms;
@@ -20,7 +23,7 @@ namespace OpenSteamKitten.Utils
             {
                 Text = text,
                 Visible = true,
-                Icon = CreateCatIcon() // 使用自定义小猫图标
+                Icon = CreateYutuIcon()
             };
 
             _notifyIcon.DoubleClick += (s, e) => onDoubleClick?.Invoke();
@@ -30,38 +33,44 @@ namespace OpenSteamKitten.Utils
             _notifyIcon.ContextMenuStrip = contextMenu;
         }
 
-        private Icon CreateCatIcon()
+        private Icon CreateYutuIcon()
         {
-            // 创建一个 32x32 的位图
-            using (Bitmap bitmap = new Bitmap(32, 32))
+            string assetPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "branding", "yutu-steam-app.png");
+
+            using Bitmap bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(bitmap))
             {
-                g.Clear(Color.Black);
+                g.Clear(Color.Transparent);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-                // 绘制白色圆形背景
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (SolidBrush brush = new SolidBrush(Color.FromArgb(26, 26, 26)))
+                using (SolidBrush brush = new SolidBrush(Color.FromArgb(7, 17, 30)))
+                    g.FillEllipse(brush, 1, 1, 30, 30);
+
+                if (File.Exists(assetPath))
                 {
-                    g.FillEllipse(brush, 2, 2, 28, 28);
+                    using Image source = Image.FromFile(assetPath);
+                    g.DrawImage(source, 2, 2, 28, 28);
                 }
-
-                // 绘制小猫 emoji
-                using (Font font = new Font(new FontFamily("Segoe UI Emoji"), 18, System.Drawing.FontStyle.Regular))
-                using (SolidBrush textBrush = new SolidBrush(Color.White))
+                else
                 {
-                    StringFormat sf = new StringFormat
-                    {
-                        Alignment = StringAlignment.Center,
-                        LineAlignment = StringAlignment.Center
-                    };
-                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-                    g.DrawString("🐱", font, textBrush, new RectangleF(0, 0, 32, 32), sf);
+                    using Pen pen = new Pen(Color.FromArgb(33, 208, 122), 2);
+                    g.DrawEllipse(pen, 5, 5, 22, 22);
+                    g.DrawLine(pen, 12, 10, 11, 3);
+                    g.DrawLine(pen, 20, 10, 21, 3);
                 }
+            }
 
-                // 转换为图标
-                IntPtr hIcon = bitmap.GetHicon();
-                Icon icon = Icon.FromHandle(hIcon);
+            IntPtr hIcon = bitmap.GetHicon();
+            try
+            {
+                using Icon icon = Icon.FromHandle(hIcon);
                 return (Icon)icon.Clone();
+            }
+            finally
+            {
+                DestroyIcon(hIcon);
             }
         }
 
@@ -101,6 +110,15 @@ namespace OpenSteamKitten.Utils
             menu.Items.Insert(0, item);
         }
 
+        public void ShowNotification(string title, string text, bool warning = false)
+        {
+            _notifyIcon?.ShowBalloonTip(
+                4000,
+                title,
+                text,
+                warning ? ToolTipIcon.Warning : ToolTipIcon.Info);
+        }
+
         public void Dispose()
         {
             if (_notifyIcon != null)
@@ -110,5 +128,8 @@ namespace OpenSteamKitten.Utils
                 _notifyIcon = null;
             }
         }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool DestroyIcon(IntPtr hIcon);
     }
 }

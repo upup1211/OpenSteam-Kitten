@@ -1,8 +1,10 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -55,16 +57,29 @@ namespace OpenSteamKitten.Services
 
     public class UpdateService
     {
-        // 不走 api.github.com（共享代理出口 IP 极易触发 60/小时限流）。
-        // 用 releases.atom（网页）+ releases/download（CDN 资产），都不受 API 限流影响。
-        private const string REPO_URL = "https://github.com/justamokou/OpenSteam-Kitten";
-        private const string RELEASES_PAGE_URL = REPO_URL + "/releases";
+        private readonly InstallService? _installService;
+
+        // 官网只需要托管 version.json 和同目录 zip，即可作为自动更新源。
+        private const string WEBSITE_UPDATE_BASE_URL = "https://www.weyydsgame.com/wp-content/yutu-steamtools/";
+        private const string WEBSITE_MANIFEST_URL = WEBSITE_UPDATE_BASE_URL + "version.json";
+
+        // GitHub Release 回退逻辑仍保留在代码中，但默认关闭；线上以官网清单为唯一权威源。
+        private const string REPO_URL = "https://github.com/upup1211/OpenSteam-Kitten";
+        private const string RELEASES_PAGE_URL = WEBSITE_UPDATE_BASE_URL;
         private const string ATOM_FEED_URL = REPO_URL + "/releases.atom";
-        private const string ZIP_NAME_PREFIX = "OpenSteamKitten-";
+        private static readonly bool EnableGithubReleaseFallback = false;
+        private const string ZIP_NAME_PREFIX = "YutuSteamTools-";
         private const string ZIP_NAME_SUFFIX = "-Release.zip";
+        private const string PRIMARY_EXE_NAME = "YutuSteamTools.exe";
 
         // 与 InstallService 保持一致的 3 个核心 DLL
         private static readonly string[] CoreDllNames = { "OpenSteamTool.dll", "dwmapi.dll", "xinput1_4.dll" };
+        private const string CoreConfigFileName = "opensteamtool.toml";
+        private const string CoreConfigRelativePath = "Resources/dlls/opensteamtool.toml";
+        private const string CoreMetadataDirName = "opensteamtool";
+        private const string CoreMetadataRelativeDir = "Resources/dlls/opensteamtool/";
+        private const string CoreMaintenanceDirName = "maintenance";
+        private const string CoreMaintenanceRelativeDir = "Resources/dlls/maintenance/";
         private sealed class UpdateManifest
         {
             public int Schema { get; set; }
@@ -77,6 +92,7 @@ namespace OpenSteamKitten.Services
         private sealed class PackageDigest
         {
             public string Name { get; set; } = "";
+            public string Url { get; set; } = "";
             public string Sha256 { get; set; } = "";
             public long Size { get; set; }
         }
@@ -100,7 +116,12 @@ namespace OpenSteamKitten.Services
         static UpdateService()
         {
             // GitHub API 要求 User-Agent
-            _httpClient.DefaultRequestHeaders.Add("User-Agent", "OpenSteamKitten");
+            _httpClient.DefaultRequestHeaders.Add("User-Agent", "YutuSteamTools");
+        }
+
+        public UpdateService(InstallService? installService = null)
+        {
+            _installService = installService;
         }
 
         /// <summary>真实 exe 所在目录。单文件发布下比 AppDomain.BaseDirectory 更可靠。</summary>
@@ -111,9 +132,16 @@ namespace OpenSteamKitten.Services
         private static string CoreVersionPath => Path.Combine(AppDir, "Resources", "dlls", "VERSION.txt");
         private static string ManifestPath => Path.Combine(AppDir, "version.json");
         private static string PendingMarkerPath => Path.Combine(AppDir, "update_pending.json");
-        private static string NewExePath => Path.Combine(AppDir, "OpenSteamKitten.exe.new");
-        private static string ExePath => Path.Combine(AppDir, "OpenSteamKitten.exe");
-        private static string SwapBatchPath => Path.Combine(AppDir, "update.bat");
+        private static string CurrentExeName
+        {
+            get
+            {
+                string? name = Path.GetFileName(Environment.ProcessPath);
+                return string.IsNullOrWhiteSpace(name) ? PRIMARY_EXE_NAME : name;
+            }
+        }
+        private static string PendingPackagePath => Path.Combine(AppDir, "YutuSteamTools-update.zip");
+        private static string UpdateLogPath => Path.Combine(AppDir, "update.log");
         private static string CoreDllDir => Path.Combine(AppDir, "Resources", "dlls");
 
         public string GetCurrentVersion()
@@ -141,20 +169,52 @@ namespace OpenSteamKitten.Services
         /// <summary>静默检查壳 + 内核两条线，返回纯数据；任何失败都写入 ErrorMessage，不弹窗。</summary>
         public async Task<UpdateCheckResult> CheckForUpdatesAsync()
         {
-            var result = new UpdateCheckResult
+            UpdateCheckResult CreateBaseResult() => new UpdateCheckResult
             {
                 CurrentShell = GetCurrentVersion(),
                 CurrentCore = GetCoreVersion()
             };
 
+            var result = CreateBaseResult();
+            UpdateCheckResult? websiteResult = null;
+
             try
             {
+                var websiteManifest = await TryFetchManifestFromUrl(WEBSITE_MANIFEST_URL);
+                if (websiteManifest != null)
+                {
+                    websiteResult = CreateBaseResult();
+                    ApplyManifestToResult(
+                        websiteResult,
+                        websiteManifest.Value.Manifest,
+                        websiteManifest.Value.RawJson,
+                        $"玉兔 SteamTools v{websiteManifest.Value.Manifest.Shell}",
+                        RELEASES_PAGE_URL,
+                        ResolvePackageDownloadUrl(websiteManifest.Value.Manifest.Package, websiteManifest.Value.Manifest.Shell));
+
+                    return websiteResult;
+                }
+
+                if (!EnableGithubReleaseFallback)
+                {
+                    result.ErrorMessage =
+                        "官网更新清单读取失败。\n\n" +
+                        $"请确认已上传：{WEBSITE_MANIFEST_URL}\n" +
+                        "同目录还需要放置 version.json 里 package.name 对应的 zip 安装包。";
+                    return result;
+                }
+
+                result = CreateBaseResult();
+
                 // 1) 拉 Atom feed（网页，不受 api.github.com 的 60/小时限流影响）
                 string feedXml;
                 using (var resp = await _httpClient.GetAsync(ATOM_FEED_URL))
                 {
                     if (!resp.IsSuccessStatusCode)
                     {
+                        if (websiteResult != null)
+                            return websiteResult;
+
                         result.ErrorMessage = resp.StatusCode == System.Net.HttpStatusCode.Forbidden
                             ? "GitHub 访问受限（可能是代理出口 IP 被限流），请稍后重试"
                             : $"获取发布信息失败 (HTTP {(int)resp.StatusCode})";
@@ -166,6 +226,9 @@ namespace OpenSteamKitten.Services
                 // 2) 解析最新 entry 的 tag + 标题
                 if (!TryParseLatestRelease(feedXml, out string rawTag, out string title))
                 {
+                    if (websiteResult != null)
+                        return websiteResult;
+
                     result.ErrorMessage = "无法解析发布信息（仓库可能还没有 release）";
                     return result;
                 }
@@ -231,8 +294,11 @@ namespace OpenSteamKitten.Services
             }
             catch (Exception ex)
             {
+                if (websiteResult != null)
+                    return websiteResult;
+
                 result.ErrorMessage = (ex is HttpRequestException || ex is TaskCanceledException)
-                    ? "无法连接 GitHub（请检查网络/代理）"
+                    ? "无法连接更新源（请检查网络/代理）"
                     : ex.Message;
             }
 
@@ -332,7 +398,8 @@ namespace OpenSteamKitten.Services
         {
             try
             {
-                using var resp = await _httpClient.GetAsync(versionJsonUrl);
+                using var request = CreateNoCacheGetRequest(versionJsonUrl);
+                using var resp = await _httpClient.SendAsync(request);
                 if (!resp.IsSuccessStatusCode) return null;
                 string body = await resp.Content.ReadAsStringAsync();
                 var manifest = JsonSerializer.Deserialize<UpdateManifest>(body, ManifestJsonOptions);
@@ -351,6 +418,87 @@ namespace OpenSteamKitten.Services
             return null;
         }
 
+        private static HttpRequestMessage CreateNoCacheGetRequest(string url)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, AddCacheBuster(url));
+            request.Headers.CacheControl = new CacheControlHeaderValue
+            {
+                NoCache = true,
+                NoStore = true
+            };
+            request.Headers.Pragma.ParseAdd("no-cache");
+            return request;
+        }
+
+        private static string AddCacheBuster(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                return url;
+
+            var builder = new UriBuilder(uri);
+            string query = builder.Query;
+            string stamp = "_yutu_nocache=" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
+            builder.Query = string.IsNullOrWhiteSpace(query)
+                ? stamp
+                : query.TrimStart('?') + "&" + stamp;
+            return builder.Uri.ToString();
+        }
+
+        private void ApplyManifestToResult(
+            UpdateCheckResult result,
+            UpdateManifest manifest,
+            string rawJson,
+            string releaseName,
+            string releaseHtmlUrl,
+            string? zipDownloadUrl)
+        {
+            result.RemoteManifestJson = rawJson;
+            result.PackageSha256 = manifest.Package?.Sha256;
+            result.ReleaseName = releaseName;
+            result.ReleaseHtmlUrl = releaseHtmlUrl;
+            result.LatestShell = !string.IsNullOrWhiteSpace(manifest.Shell)
+                ? manifest.Shell.TrimStart('v')
+                : result.CurrentShell;
+            result.LatestCore = !string.IsNullOrWhiteSpace(manifest.Core)
+                ? manifest.Core.TrimStart('v')
+                : result.CurrentCore;
+            result.ZipDownloadUrl = zipDownloadUrl
+                ?? ResolvePackageDownloadUrl(manifest.Package, result.LatestShell)
+                ?? new Uri(new Uri(WEBSITE_UPDATE_BASE_URL), $"{ZIP_NAME_PREFIX}{result.LatestShell}{ZIP_NAME_SUFFIX}").ToString();
+
+            result.ShellUpdateAvailable = IsNewerVersion(result.CurrentShell, result.LatestShell);
+            result.CoreUpdateAvailable = IsNewerVersion(result.CurrentCore, result.LatestCore);
+
+            if (!result.ShellUpdateAvailable && IsSameVersion(result.CurrentShell, result.LatestShell) &&
+                HasManifestMismatch(manifest, IsShellFile))
+            {
+                result.ShellContentChanged = true;
+                result.ShellUpdateAvailable = true;
+            }
+
+            if (!result.CoreUpdateAvailable && IsSameVersion(result.CurrentCore, result.LatestCore) &&
+                HasManifestMismatch(manifest, IsCoreFile))
+            {
+                result.CoreContentChanged = true;
+                result.CoreUpdateAvailable = true;
+            }
+        }
+
+        private static string? ResolvePackageDownloadUrl(PackageDigest? package, string shellVersion)
+        {
+            string? candidate = package?.Url;
+            if (string.IsNullOrWhiteSpace(candidate))
+                candidate = package?.Name;
+            if (string.IsNullOrWhiteSpace(candidate) && !string.IsNullOrWhiteSpace(shellVersion))
+                candidate = $"{ZIP_NAME_PREFIX}{shellVersion.TrimStart('v')}{ZIP_NAME_SUFFIX}";
+            if (string.IsNullOrWhiteSpace(candidate))
+                return null;
+
+            return Uri.TryCreate(candidate, UriKind.Absolute, out var absolute)
+                ? absolute.ToString()
+                : new Uri(new Uri(WEBSITE_UPDATE_BASE_URL), candidate).ToString();
+        }
+
         private static Dictionary<string, FileDigest> NormalizeManifestFiles(Dictionary<string, FileDigest>? files)
         {
             var normalized = new Dictionary<string, FileDigest>(StringComparer.OrdinalIgnoreCase);
@@ -366,13 +514,26 @@ namespace OpenSteamKitten.Services
         }
 
         private static bool IsShellFile(string relativePath)
-            => NormalizeRelativePath(relativePath).Equals("OpenSteamKitten.exe", StringComparison.OrdinalIgnoreCase);
+        {
+            string rel = NormalizeRelativePath(relativePath);
+            return rel.Equals(PRIMARY_EXE_NAME, StringComparison.OrdinalIgnoreCase) ||
+                   rel.Equals("VERSION", StringComparison.OrdinalIgnoreCase) ||
+                   rel.Equals("version.json", StringComparison.OrdinalIgnoreCase);
+        }
 
         private static bool IsCoreFile(string relativePath)
         {
             string rel = NormalizeRelativePath(relativePath);
             if (!rel.StartsWith("Resources/dlls/", StringComparison.OrdinalIgnoreCase))
                 return false;
+
+            if (rel.StartsWith(CoreMetadataRelativeDir, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (rel.StartsWith(CoreMaintenanceRelativeDir, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (rel.Equals(CoreConfigRelativePath, StringComparison.OrdinalIgnoreCase))
+                return true;
 
             string name = Path.GetFileName(rel);
             if (name.Equals("VERSION.txt", StringComparison.OrdinalIgnoreCase))
@@ -417,12 +578,33 @@ namespace OpenSteamKitten.Services
         }
 
         public bool LocalFilesMatchManifest(string? manifestJson)
+            => LocalFilesMatchManifest(manifestJson, "both");
+
+        public bool LocalFilesMatchManifest(string? manifestJson, string updateKind)
         {
             var manifest = TryParseManifest(manifestJson);
             if (manifest == null) return true;
 
-            return !HasManifestMismatch(manifest, rel => IsShellFile(rel) || IsCoreFile(rel));
+            bool includeShell = KindIncludesShell(updateKind);
+            bool includeCore = KindIncludesCore(updateKind);
+            if (!includeShell && !includeCore)
+            {
+                includeShell = true;
+                includeCore = true;
+            }
+
+            return !HasManifestMismatch(manifest, rel =>
+                (includeShell && IsShellFile(rel)) ||
+                (includeCore && IsCoreFile(rel)));
         }
+
+        public static bool KindIncludesShell(string updateKind)
+            => updateKind.Equals("shell", StringComparison.OrdinalIgnoreCase) ||
+               updateKind.Equals("both", StringComparison.OrdinalIgnoreCase);
+
+        public static bool KindIncludesCore(string updateKind)
+            => updateKind.Equals("core", StringComparison.OrdinalIgnoreCase) ||
+               updateKind.Equals("both", StringComparison.OrdinalIgnoreCase);
 
         private static UpdateManifest? TryParseManifest(string? manifestJson)
         {
@@ -521,7 +703,7 @@ namespace OpenSteamKitten.Services
             => (relativePath ?? "").Trim().Replace('\\', '/').TrimStart('/');
 
         /// <summary>
-        /// 下载并应用更新。仅内核 → 原地覆盖 DLL（免重启）；壳有更新 → 暂存新 exe + 生成替换 bat（需重启）。
+        /// 下载并应用更新。仅内核 → 原地覆盖 DLL（免重启）；壳有更新 → 保留 zip，退出后由脚本解压覆盖安装目录。
         /// </summary>
         public async Task<UpdateApplyResult> ApplyUpdateAsync(
             UpdateCheckResult info, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
@@ -534,35 +716,54 @@ namespace OpenSteamKitten.Services
             // 先写 pending marker，再开始应用（用于重启后校验是否成功）
             WritePendingMarker(info);
 
-            string tempZip = Path.Combine(Path.GetTempPath(), $"OpenSteamKitten-update-{Guid.NewGuid():N}.zip");
-            string extractDir = Path.Combine(Path.GetTempPath(), $"OpenSteamKitten-update-{Guid.NewGuid():N}");
+            string tempZip = Path.Combine(Path.GetTempPath(), $"YutuSteamTools-update-{Guid.NewGuid():N}.zip");
+            string extractDir = Path.Combine(Path.GetTempPath(), $"YutuSteamTools-update-{Guid.NewGuid():N}");
+            bool tempZipMovedToPendingPackage = false;
 
             try
             {
                 // 1) 下载 zip（增量读，UI 不卡）
-                using (var resp = await _httpClient.GetAsync(info.ZipDownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
-                {
-                    resp.EnsureSuccessStatusCode();
-                    using (var fs = File.Create(tempZip))
-                    {
-                        await resp.Content.CopyToAsync(fs, cancellationToken);
-                    }
-                }
+                await DownloadUpdatePackageAsync(info.ZipDownloadUrl, tempZip, progress, cancellationToken);
 
-                VerifyDownloadedPackage(tempZip, manifest, info.ShellUpdateAvailable);
-                progress?.Report(0.5);
+                try
+                {
+                    VerifyDownloadedPackage(tempZip, manifest, info.ShellUpdateAvailable);
+                }
+                catch (InvalidDataException)
+                {
+                    // 线上文件刚替换时，用户可能拿到新清单 + 旧 zip。带 no-cache 再拉一次可避开短暂缓存混包。
+                    try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                    await Task.Delay(500, cancellationToken);
+                    await DownloadUpdatePackageAsync(info.ZipDownloadUrl, tempZip, progress, cancellationToken);
+                    VerifyDownloadedPackage(tempZip, manifest, info.ShellUpdateAvailable);
+                }
+                progress?.Report(0.9);
 
                 if (!info.ShellUpdateAvailable)
                 {
-                    // 2a) 仅内核更新：原地覆盖 DLL + VERSION.txt + version.json，免重启
-                    await Task.Run(() => ApplyCoreOnlyFromZip(tempZip), cancellationToken);
+                    // 2a) 仅内核更新：先安装到真实 Steam 根目录，成功后再更新本地缓存，避免版本显示和 Steam 实际文件脱节。
+                    if (_installService == null)
+                        return Failed("缺少 Steam DLL 安装服务，无法自动应用内核更新。");
+
+                    string coreExtractDir = Path.Combine(extractDir, "core");
+                    await Task.Run(() => ExtractCoreFilesFromZip(tempZip, coreExtractDir), cancellationToken);
+                    progress?.Report(0.94);
+
+                    bool installedToSteam = await _installService.InstallDllsFromDirectoryAsync(
+                        coreExtractDir,
+                        confirmOverwrite: false,
+                        showResult: false);
+                    if (!installedToSteam || !_installService.InstalledDllsMatchSource(coreExtractDir))
+                        return Failed("内核下载完成，但写入 Steam 目录失败。请关闭 Steam 后重试，或使用「修复内核 DLL」。");
+
+                    await Task.Run(() => ApplyCoreFilesToLocalCache(coreExtractDir, info.LatestCore), cancellationToken);
                     WriteRemoteManifest(info.RemoteManifestJson);
                     progress?.Report(1.0);
 
                     string nowCore = GetCoreVersion();
                     string target = (info.LatestCore ?? "").TrimStart('v');
                     if (!string.IsNullOrEmpty(target) && nowCore.Trim() == target &&
-                        LocalFilesMatchManifest(info.RemoteManifestJson))
+                        LocalFilesMatchManifest(info.RemoteManifestJson, "core"))
                     {
                         DeletePendingMarker();
                         return new UpdateApplyResult
@@ -575,20 +776,23 @@ namespace OpenSteamKitten.Services
                 }
                 else
                 {
-                    // 2b) 壳有更新：解压到临时目录，复制非 exe 文件，暂存新 exe，生成替换 bat
+                    // 2b) 壳有更新：不要在当前进程里覆盖资源文件。保留 zip，等进程退出后再自解压覆盖。
                     await Task.Run(() =>
                     {
-                        if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
-                        ZipFile.ExtractToDirectory(tempZip, extractDir, overwriteFiles: true);
-                        CopyNonExeFiles(extractDir);
-                        WriteRemoteManifest(info.RemoteManifestJson);
-                        StageNewExe(extractDir);
+                        if (File.Exists(PendingPackagePath)) File.Delete(PendingPackagePath);
+                        File.Copy(tempZip, PendingPackagePath, overwrite: true);
+                        try { File.Delete(tempZip); } catch { }
+                        tempZipMovedToPendingPackage = true;
                     }, cancellationToken);
-                    progress?.Report(1.0);
+                    progress?.Report(0.96);
 
-                    string? batchPath = GenerateSwapBatch();
+                    string? batchPath = GenerateZipApplyScripts(PendingPackagePath);
                     if (batchPath == null)
+                    {
+                        try { if (File.Exists(PendingPackagePath)) File.Delete(PendingPackagePath); } catch { }
                         return Failed("无法生成更新脚本。");
+                    }
+                    progress?.Report(1.0);
 
                     return new UpdateApplyResult
                     {
@@ -607,7 +811,7 @@ namespace OpenSteamKitten.Services
             }
             finally
             {
-                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                try { if (!tempZipMovedToPendingPackage && File.Exists(tempZip)) File.Delete(tempZip); } catch { }
                 try { if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true); } catch { }
             }
         }
@@ -619,7 +823,8 @@ namespace OpenSteamKitten.Services
             {
                 string actualZipHash = ComputeSha256(zipPath);
                 if (!actualZipHash.Equals(manifest.Package.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("下载包校验失败（SHA256 不匹配）。");
+                    throw new InvalidDataException(
+                        $"下载包校验失败（SHA256 不匹配，清单 {manifest.Package.Sha256.Trim()}，实际 {actualZipHash}）。");
             }
 
             if (manifest == null || manifest.Files.Count == 0)
@@ -637,14 +842,49 @@ namespace OpenSteamKitten.Services
                     throw new InvalidDataException($"下载包缺少文件：{rel}");
 
                 if (kv.Value.Size > 0 && entry.Length != kv.Value.Size)
-                    throw new InvalidDataException($"下载包文件大小不匹配：{rel}");
+                    throw new InvalidDataException($"下载包文件大小不匹配：{rel}（清单 {kv.Value.Size} 字节，下载包 {entry.Length} 字节）");
 
                 if (!string.IsNullOrWhiteSpace(kv.Value.Sha256))
                 {
                     using var stream = entry.Open();
                     string actual = ComputeSha256(stream);
                     if (!actual.Equals(kv.Value.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException($"下载包文件校验失败：{rel}");
+                        throw new InvalidDataException($"下载包文件校验失败：{rel}（清单 {kv.Value.Sha256.Trim()}，实际 {actual}）");
+                }
+            }
+        }
+
+        private static async Task DownloadUpdatePackageAsync(
+            string url,
+            string destinationPath,
+            IProgress<double>? progress,
+            CancellationToken cancellationToken)
+        {
+            using var request = CreateNoCacheGetRequest(url);
+            using var resp = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            resp.EnsureSuccessStatusCode();
+            long? contentLength = resp.Content.Headers.ContentLength;
+            if (contentLength.GetValueOrDefault() <= 0)
+                progress?.Report(-1);
+
+            using var input = await resp.Content.ReadAsStreamAsync(cancellationToken);
+            using var fs = File.Create(destinationPath);
+            var buffer = new byte[81920];
+            long totalRead = 0;
+
+            while (true)
+            {
+                int read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+                if (read == 0) break;
+
+                await fs.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                totalRead += read;
+
+                long expectedLength = contentLength.GetValueOrDefault();
+                if (expectedLength > 0)
+                {
+                    double downloadProgress = Math.Min(totalRead / (double)expectedLength, 1.0);
+                    progress?.Report(downloadProgress * 0.85);
                 }
             }
         }
@@ -656,124 +896,273 @@ namespace OpenSteamKitten.Services
             File.WriteAllText(ManifestPath, manifestJson, Encoding.UTF8);
         }
 
-        /// <summary>仅内核：从 zip 里挑出 3 个 DLL + VERSION.txt + version.json，原地覆盖。</summary>
-        private void ApplyCoreOnlyFromZip(string zipPath)
+        /// <summary>仅内核：从 zip 里挑出 3 个 DLL 到临时目录，后续只从该目录安装白名单文件。</summary>
+        private void ExtractCoreFilesFromZip(string zipPath, string targetDir)
         {
-            Directory.CreateDirectory(CoreDllDir);
+            Directory.CreateDirectory(targetDir);
             using var archive = ZipFile.OpenRead(zipPath);
 
             foreach (string dll in CoreDllNames)
             {
                 var entry = FindEntry(archive, dll);
-                if (entry != null)
-                    entry.ExtractToFile(Path.Combine(CoreDllDir, dll), overwrite: true);
+                if (entry == null)
+                    throw new InvalidDataException($"下载包缺少内核文件：{dll}");
+
+                entry.ExtractToFile(Path.Combine(targetDir, dll), overwrite: true);
             }
 
             var versionEntry = FindEntry(archive, "VERSION.txt");
             if (versionEntry != null)
-                versionEntry.ExtractToFile(CoreVersionPath, overwrite: true);
+                versionEntry.ExtractToFile(Path.Combine(targetDir, "VERSION.txt"), overwrite: true);
 
-            var manifestEntry = FindEntry(archive, "version.json");
-            if (manifestEntry != null)
-                manifestEntry.ExtractToFile(ManifestPath, overwrite: true);
+            var configEntry = FindEntry(archive, CoreConfigRelativePath);
+            if (configEntry != null)
+                configEntry.ExtractToFile(Path.Combine(targetDir, CoreConfigFileName), overwrite: true);
+
+            ExtractMetadataFilesFromZip(archive, targetDir);
+        }
+
+        private static void ApplyCoreFilesToLocalCache(string sourceCoreDir, string targetCoreVersion)
+        {
+            Directory.CreateDirectory(CoreDllDir);
+
+            foreach (string dll in CoreDllNames)
+            {
+                string source = Path.Combine(sourceCoreDir, dll);
+                if (!File.Exists(source))
+                    throw new FileNotFoundException($"缺少内核文件：{dll}", source);
+
+                File.Copy(source, Path.Combine(CoreDllDir, dll), overwrite: true);
+            }
+
+            foreach (string dir in new[] { CoreMetadataDirName, CoreMaintenanceDirName })
+            {
+                string source = Path.Combine(sourceCoreDir, dir);
+                if (Directory.Exists(source))
+                    CopyDirectory(source, Path.Combine(CoreDllDir, dir));
+            }
+
+            string configSource = Path.Combine(sourceCoreDir, CoreConfigFileName);
+            if (File.Exists(configSource))
+                File.Copy(configSource, Path.Combine(CoreDllDir, CoreConfigFileName), overwrite: true);
+
+            string versionSource = Path.Combine(sourceCoreDir, "VERSION.txt");
+            if (File.Exists(versionSource))
+            {
+                File.Copy(versionSource, CoreVersionPath, overwrite: true);
+                return;
+            }
+
+            string normalizedVersion = (targetCoreVersion ?? "").Trim().TrimStart('v');
+            if (string.IsNullOrWhiteSpace(normalizedVersion))
+                throw new InvalidDataException("缺少内核版本号，无法写入 VERSION.txt。");
+
+            File.WriteAllText(CoreVersionPath, normalizedVersion, new UTF8Encoding(false));
+        }
+
+        private static void ExtractMetadataFilesFromZip(ZipArchive archive, string targetDir)
+        {
+            foreach (var entry in archive.Entries)
+            {
+                string rel = NormalizeRelativePath(entry.FullName);
+                string metadataRel;
+                string supportDir = CoreMetadataDirName;
+
+                if (rel.StartsWith(CoreMetadataRelativeDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    metadataRel = rel.Substring(CoreMetadataRelativeDir.Length);
+                }
+                else if (rel.StartsWith(CoreMetadataDirName + "/", StringComparison.OrdinalIgnoreCase))
+                {
+                    metadataRel = rel.Substring(CoreMetadataDirName.Length + 1);
+                }
+                else if (rel.StartsWith(CoreMaintenanceRelativeDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    metadataRel = rel.Substring(CoreMaintenanceRelativeDir.Length);
+                    supportDir = CoreMaintenanceDirName;
+                }
+                else if (rel.StartsWith(CoreMaintenanceDirName + "/", StringComparison.OrdinalIgnoreCase))
+                {
+                    metadataRel = rel.Substring(CoreMaintenanceDirName.Length + 1);
+                    supportDir = CoreMaintenanceDirName;
+                }
+                else
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(metadataRel) || string.IsNullOrWhiteSpace(entry.Name))
+                    continue;
+
+                string metadataRoot = Path.GetFullPath(Path.Combine(targetDir, supportDir))
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                string targetFile = Path.GetFullPath(Path.Combine(metadataRoot, metadataRel.Replace('/', Path.DirectorySeparatorChar)));
+                if (!targetFile.StartsWith(metadataRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"Invalid metadata path in update package: {entry.FullName}");
+
+                string? parent = Path.GetDirectoryName(targetFile);
+                if (!string.IsNullOrEmpty(parent))
+                    Directory.CreateDirectory(parent);
+
+                entry.ExtractToFile(targetFile, overwrite: true);
+            }
+        }
+
+        private static void CopyDirectory(string sourceDir, string targetDir)
+        {
+            Directory.CreateDirectory(targetDir);
+
+            foreach (string sourceFile in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories))
+            {
+                string relative = Path.GetRelativePath(sourceDir, sourceFile);
+                string targetFile = Path.Combine(targetDir, relative);
+                string? parent = Path.GetDirectoryName(targetFile);
+                if (!string.IsNullOrEmpty(parent))
+                    Directory.CreateDirectory(parent);
+
+                File.Copy(sourceFile, targetFile, overwrite: true);
+            }
         }
 
         private static ZipArchiveEntry? FindEntry(ZipArchive archive, string fileName)
         {
             string normalized = NormalizeRelativePath(fileName);
+
             foreach (var e in archive.Entries)
             {
-                if (string.Equals(NormalizeRelativePath(e.FullName), normalized, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(e.Name, fileName, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(NormalizeRelativePath(e.FullName), normalized, StringComparison.OrdinalIgnoreCase))
                     return e;
             }
+
+            const string resourceDllPrefix = "Resources/dlls/";
+            if (normalized.StartsWith(resourceDllPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string stripped = normalized.Substring(resourceDllPrefix.Length);
+                foreach (var e in archive.Entries)
+                {
+                    if (string.Equals(NormalizeRelativePath(e.FullName), stripped, StringComparison.OrdinalIgnoreCase))
+                        return e;
+                }
+            }
+
+            if (!normalized.Contains('/'))
+            {
+                string requestedName = Path.GetFileName(normalized);
+                foreach (var e in archive.Entries)
+                {
+                    if (string.Equals(e.Name, requestedName, StringComparison.OrdinalIgnoreCase))
+                        return e;
+                }
+            }
+
             return null;
         }
 
-        /// <summary>把解压目录里的 Resources/、VERSION、version.json 覆盖到 app 目录（不动 exe）。</summary>
-        private void CopyNonExeFiles(string extractDir)
-        {
-            foreach (var dir in Directory.GetDirectories(extractDir))
-            {
-                string destDir = Path.Combine(AppDir, Path.GetFileName(dir));
-                CopyDirectory(dir, destDir);
-            }
-            foreach (string file in Directory.GetFiles(extractDir))
-            {
-                string name = Path.GetFileName(file);
-                if (name.Equals("OpenSteamKitten.exe", StringComparison.OrdinalIgnoreCase)) continue; // exe 由 bat 替换
-                File.Copy(file, Path.Combine(AppDir, name), overwrite: true);
-            }
-        }
-
-        private static void CopyDirectory(string source, string dest)
-        {
-            Directory.CreateDirectory(dest);
-            foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
-            {
-                string rel = Path.GetRelativePath(source, file);
-                string target = Path.Combine(dest, rel);
-                string? targetDir = Path.GetDirectoryName(target);
-                if (targetDir != null) Directory.CreateDirectory(targetDir);
-                File.Copy(file, target, overwrite: true);
-            }
-        }
-
-        private void StageNewExe(string extractDir)
-        {
-            string newExe = Path.Combine(extractDir, "OpenSteamKitten.exe");
-            if (File.Exists(newExe))
-                File.Copy(newExe, NewExePath, overwrite: true);
-        }
-
-        /// <summary>生成自删除的 update.bat：等本进程退出 → rename-aside 替换 exe → 重启。返回 bat 绝对路径。</summary>
-        private string? GenerateSwapBatch()
+        /// <summary>生成更新脚本：等本进程退出 → 解压 zip 覆盖当前安装目录 → 重启。</summary>
+        private string? GenerateZipApplyScripts(string packagePath)
         {
             int pid = Environment.ProcessId;
-            var sb = new StringBuilder();
-            sb.AppendLine("@echo off");
-            sb.AppendLine("setlocal");
-            sb.AppendLine($"set \"EXE={ExePath}\"");
-            sb.AppendLine($"set \"NEW={NewExePath}\"");
-            sb.AppendLine("set \"BAT=%~f0\"");
-            sb.AppendLine($"set \"PID={pid}\"");
-            sb.AppendLine();
-            sb.AppendLine($"rem 等待 PID {pid} 退出（最多 ~30s）");
-            sb.AppendLine("for /l %%i in (1,1,60) do (");
-            sb.AppendLine("  tasklist /fi \"PID eq %PID%\" 2>nul | find \"%PID%\" >nul");
-            sb.AppendLine("  if errorlevel 1 goto :swap");
-            sb.AppendLine("  ping -n 2 127.0.0.1 >nul");
-            sb.AppendLine(")");
-            sb.AppendLine("goto :swap");
-            sb.AppendLine();
-            sb.AppendLine(":swap");
-            sb.AppendLine("if exist \"%EXE%.old\" del /f /q \"%EXE%.old\" 2>nul");
-            sb.AppendLine("if exist \"%EXE%\" ren \"%EXE%\" \"OpenSteamKitten.exe.old\"");
-            sb.AppendLine("if not exist \"%NEW%\" goto :fail");
-            sb.AppendLine("move /y \"%NEW%\" \"%EXE%\" >nul 2>&1");
-            sb.AppendLine("if errorlevel 1 goto :fail");
-            sb.AppendLine("if exist \"%EXE%.old\" del /f /q \"%EXE%.old\" 2>nul");
-            sb.AppendLine("start \"\" \"%EXE%\"");
-            sb.AppendLine("del /f /q \"%BAT%\" 2>nul");
-            sb.AppendLine("exit /b 0");
-            sb.AppendLine();
-            sb.AppendLine(":fail");
-            sb.AppendLine("if not exist \"%EXE%\" if exist \"%EXE%.old\" ren \"%EXE%.old\" \"OpenSteamKitten.exe\"");
-            sb.AppendLine("del /f /q \"%NEW%\" 2>nul");
-            sb.AppendLine("del /f /q \"%BAT%\" 2>nul");
-            sb.AppendLine("exit /b 1");
+            string appDir = AppDir;
+            string currentExeName = CurrentExeName;
+            string updaterDir = Path.Combine(Path.GetTempPath(), $"YutuSteamTools-updater-{Guid.NewGuid():N}");
+            string ps1Path = Path.Combine(updaterDir, "apply-update.ps1");
+            string batchPath = Path.Combine(updaterDir, "apply-update.bat");
+            string logPath = UpdateLogPath;
+
+            var ps = new StringBuilder();
+            ps.AppendLine("$ErrorActionPreference = 'Stop'");
+            ps.AppendLine($"$zip = {ToPowerShellLiteral(packagePath)}");
+            ps.AppendLine($"$app = {ToPowerShellLiteral(appDir)}");
+            ps.AppendLine($"$exe = {ToPowerShellLiteral(currentExeName)}");
+            ps.AppendLine($"$log = {ToPowerShellLiteral(logPath)}");
+            ps.AppendLine("$extract = Join-Path $env:TEMP ('YutuSteamTools-update-' + [Guid]::NewGuid().ToString('N'))");
+            ps.AppendLine("function Write-UpdateLog([string]$message) {");
+            ps.AppendLine("    $line = ('{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $message)");
+            ps.AppendLine("    Add-Content -LiteralPath $log -Value $line -Encoding UTF8");
+            ps.AppendLine("}");
+            ps.AppendLine("function Copy-WithRetry([string]$source, [string]$destination) {");
+            ps.AppendLine("    $lastError = ''");
+            ps.AppendLine("    for ($i = 1; $i -le 30; $i++) {");
+            ps.AppendLine("        try {");
+            ps.AppendLine("            Copy-Item -LiteralPath $source -Destination $destination -Force");
+            ps.AppendLine("            return");
+            ps.AppendLine("        } catch {");
+            ps.AppendLine("            $lastError = $_.Exception.Message");
+            ps.AppendLine("            Start-Sleep -Milliseconds 500");
+            ps.AppendLine("        }");
+            ps.AppendLine("    }");
+            ps.AppendLine("    throw ('Failed to copy file: {0}. Last error: {1}' -f $destination, $lastError)");
+            ps.AppendLine("}");
+            ps.AppendLine("Set-Content -LiteralPath $log -Value ('{0:yyyy-MM-dd HH:mm:ss} Applying update.' -f (Get-Date)) -Encoding UTF8");
+            ps.AppendLine("New-Item -ItemType Directory -Path $extract -Force | Out-Null");
+            ps.AppendLine("try {");
+            ps.AppendLine("    Write-UpdateLog ('Install dir: ' + $app)");
+            ps.AppendLine("    Write-UpdateLog ('Update package: ' + $zip)");
+            ps.AppendLine("    if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw ('Update package does not exist: ' + $zip) }");
+            ps.AppendLine("    Add-Type -AssemblyName System.IO.Compression.FileSystem");
+            ps.AppendLine("    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $extract)");
+            ps.AppendLine("    $root = (Get-Item -LiteralPath $extract).FullName.TrimEnd([System.IO.Path]::DirectorySeparatorChar)");
+            ps.AppendLine("    Get-ChildItem -LiteralPath $extract -Recurse -File -Force | ForEach-Object {");
+            ps.AppendLine("        $relative = $_.FullName.Substring($root.Length).TrimStart(@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar))");
+            ps.AppendLine("        $target = Join-Path $app $relative");
+            ps.AppendLine("        $targetDir = Split-Path -Parent $target");
+            ps.AppendLine("        if ($targetDir) { New-Item -ItemType Directory -Path $targetDir -Force | Out-Null }");
+            ps.AppendLine("        Copy-WithRetry $_.FullName $target");
+            ps.AppendLine("    }");
+            ps.AppendLine("    Write-UpdateLog 'Update files copied.'");
+            ps.AppendLine("    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue");
+            ps.AppendLine("    Write-UpdateLog 'Starting new version.'");
+            ps.AppendLine("    Start-Process -FilePath (Join-Path $app $exe) -WorkingDirectory $app");
+            ps.AppendLine("} catch {");
+            ps.AppendLine("    try { Write-UpdateLog ('Update failed: ' + $_.Exception.Message) } catch { }");
+            ps.AppendLine("    try { Start-Process -FilePath (Join-Path $app $exe) -WorkingDirectory $app } catch { }");
+            ps.AppendLine("    exit 1");
+            ps.AppendLine("}");
+            ps.AppendLine("finally {");
+            ps.AppendLine("    Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction SilentlyContinue");
+            ps.AppendLine("    Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue");
+            ps.AppendLine("}");
+
+            var bat = new StringBuilder();
+            bat.AppendLine("@echo off");
+            bat.AppendLine("setlocal");
+            bat.AppendLine($"set \"PS1={ps1Path}\"");
+            bat.AppendLine("set \"BAT=%~f0\"");
+            bat.AppendLine($"set \"PID={pid}\"");
+            bat.AppendLine($"set \"APP={appDir}\"");
+            bat.AppendLine($"set \"EXE={currentExeName}\"");
+            bat.AppendLine();
+            bat.AppendLine($"rem 等待 PID {pid} 退出（最多 ~60s）");
+            bat.AppendLine("for /l %%i in (1,1,60) do (");
+            bat.AppendLine("  tasklist /fi \"PID eq %PID%\" 2>nul | find \"%PID%\" >nul");
+            bat.AppendLine("  if errorlevel 1 goto :apply");
+            bat.AppendLine("  ping -n 2 127.0.0.1 >nul");
+            bat.AppendLine(")");
+            bat.AppendLine("goto :apply");
+            bat.AppendLine();
+            bat.AppendLine(":apply");
+            bat.AppendLine("powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%PS1%\"");
+            bat.AppendLine("set \"RESULT=%ERRORLEVEL%\"");
+            bat.AppendLine("if not \"%RESULT%\"==\"0\" start \"\" /d \"%APP%\" \"%APP%\\%EXE%\"");
+            bat.AppendLine("del /f /q \"%BAT%\" 2>nul");
+            bat.AppendLine("exit /b %RESULT%");
 
             try
             {
-                // 用系统 ANSI 编码写，cmd.exe 原生可读；内容为纯 ASCII，任何编码都安全
-                File.WriteAllText(SwapBatchPath, sb.ToString(), Encoding.Default);
-                return SwapBatchPath;
+                Directory.CreateDirectory(updaterDir);
+                // Windows PowerShell 5.1 reads BOM-less UTF-8 scripts as ANSI on many systems.
+                File.WriteAllText(ps1Path, ps.ToString(), new UTF8Encoding(true));
+                File.WriteAllText(batchPath, bat.ToString(), Encoding.Default);
+                return batchPath;
             }
             catch
             {
                 return null;
             }
         }
+
+        private static string ToPowerShellLiteral(string value)
+            => "'" + (value ?? "").Replace("'", "''") + "'";
 
         // ---------- pending marker（重启后校验） ----------
 
@@ -790,6 +1179,7 @@ namespace OpenSteamKitten.Services
                     targetCore = (info.LatestCore ?? "").TrimStart('v'),
                     kind,
                     manifestJson = info.RemoteManifestJson ?? "",
+                    logPath = UpdateLogPath,
                     timestamp = DateTimeOffset.UtcNow.ToString("o")
                 };
                 File.WriteAllText(PendingMarkerPath, JsonSerializer.Serialize(obj));
@@ -804,7 +1194,7 @@ namespace OpenSteamKitten.Services
         }
 
         /// <summary>读取 pending marker 的目标版本/清单；不存在或解析失败返回 null。</summary>
-        public (string TargetShell, string TargetCore, string? ManifestJson)? ReadPendingMarker()
+        public (string TargetShell, string TargetCore, string Kind, string? ManifestJson, string LogPath)? ReadPendingMarker()
         {
             try
             {
@@ -813,8 +1203,12 @@ namespace OpenSteamKitten.Services
                 var root = doc.RootElement;
                 string ts = root.TryGetProperty("targetShell", out var tsEl) ? (tsEl.GetString() ?? "") : "";
                 string tc = root.TryGetProperty("targetCore", out var tcEl) ? (tcEl.GetString() ?? "") : "";
+                string kind = root.TryGetProperty("kind", out var kindEl) ? (kindEl.GetString() ?? "") : "";
                 string? manifestJson = root.TryGetProperty("manifestJson", out var manifestEl) ? manifestEl.GetString() : null;
-                return (ts, tc, manifestJson);
+                string logPath = root.TryGetProperty("logPath", out var logEl) ? (logEl.GetString() ?? "") : "";
+                if (string.IsNullOrWhiteSpace(logPath) && File.Exists(UpdateLogPath))
+                    logPath = UpdateLogPath;
+                return (ts, tc, kind, manifestJson, logPath);
             }
             catch { return null; }
         }

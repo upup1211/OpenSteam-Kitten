@@ -1,0 +1,180 @@
+<Window x:Class="OpenSteamKitten.YutuDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="玉兔 SteamTools"
+        Width="440"
+        SizeToContent="Height"
+        MinHeight="236"
+        MaxHeight="620"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Foreground="#FFF8FAFC"
+        FontFamily="Microsoft YaHei UI"
+        KeyDown="Window_KeyDown">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <Style x:Key="DialogButtonBase" TargetType="Button">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="MinWidth" Value="108"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonChrome"
+                                CornerRadius="8"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.92"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource DialogButtonBase}">
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#FF22C55E" Offset="0"/>
+                        <GradientStop Color="#FF38BDF8" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="BorderBrush" Value="#00000000"/>
+            <Setter Property="Foreground" Value="#FF02120C"/>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource DialogButtonBase}">
+            <Setter Property="Background" Value="#FF0F172A"/>
+            <Setter Property="BorderBrush" Value="#FF334155"/>
+            <Setter Property="Foreground" Value="#FFE2E8F0"/>
+        </Style>
+    </Window.Resources>
+
+    <Border CornerRadius="8"
+            Background="#FF020617"
+            BorderBrush="#FF334155"
+            BorderThickness="1"
+            MouseLeftButtonDown="Dialog_MouseLeftButtonDown">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="32" ShadowDepth="0" Opacity="0.48" Color="#FF000000"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.Background>
+                <RadialGradientBrush Center="0.1,0" GradientOrigin="0.1,0" RadiusX="0.92" RadiusY="0.92">
+                    <GradientStop Color="#3322C55E" Offset="0"/>
+                    <GradientStop Color="#00020617" Offset="0.72"/>
+                </RadialGradientBrush>
+            </Grid.Background>
+
+            <Grid Margin="22">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="46"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="32"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="IconBorder"
+                            Width="34"
+                            Height="34"
+                            CornerRadius="8"
+                            Background="#FF22C55E"
+                            VerticalAlignment="Top">
+                        <TextBlock x:Name="IconText"
+                                   Text="兔"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Foreground="#FF052E16"
+                                   FontSize="18"
+                                   FontWeight="Black"/>
+                    </Border>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock x:Name="TitleText"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Foreground="#FFF8FAFC"
+                                   LineHeight="27"/>
+                        <TextBlock x:Name="SubtitleText"
+                                   Margin="0,6,0,0"
+                                   Text="玉兔 SteamTools"
+                                   FontSize="12"
+                                   Foreground="#FF86EFAC"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="2"
+                            Width="30"
+                            Height="30"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Background="#00000000"
+                            BorderBrush="#00000000"
+                            Foreground="#FF94A3B8"
+                            Cursor="Hand"
+                            Click="Close_Click">×</Button>
+                </Grid>
+
+                <Border Grid.Row="1"
+                        Margin="0,20,0,20"
+                        Padding="16"
+                        CornerRadius="8"
+                        Background="#990F172A"
+                        BorderBrush="#55334155"
+                        BorderThickness="1">
+                    <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="MessageText"
+                                   FontSize="14"
+                                   LineHeight="24"
+                                   Foreground="#FFD5E7DF"/>
+                    </ScrollViewer>
+                </Border>
+
+                <Grid Grid.Row="2">
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right">
+                        <Button x:Name="SecondaryButton"
+                                Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,10,0"
+                                Click="Secondary_Click"/>
+                        <Button x:Name="PrimaryButton"
+                                Style="{StaticResource PrimaryButton}"
+                                Click="Primary_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

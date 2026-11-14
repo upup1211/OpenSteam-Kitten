@@ -5,11 +5,14 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
+using Microsoft.Win32;
 using Application = System.Windows.Application;
-using MessageBox = System.Windows.MessageBox;
+using MessageBox = OpenSteamKitten.YutuMessageBox;
 using MessageBoxButton = System.Windows.MessageBoxButton;
 using MessageBoxImage = System.Windows.MessageBoxImage;
 using MessageBoxResult = System.Windows.MessageBoxResult;
@@ -22,10 +25,24 @@ namespace OpenSteamKitten
         private readonly SteamPathService _steamPathService;
         private readonly InstallService _installService;
         private readonly LuaFileService _luaFileService;
+        private readonly WebLuaImportService _webLuaImportService;
         private readonly ProcessService _processService;
         private readonly UpdateService _updateService;
         private readonly CleanupService _cleanupService;
+        private readonly SteamManifestFetchService _manifestFetchService;
         private readonly CancellationTokenSource _updateCts = new CancellationTokenSource();
+        private readonly SemaphoreSlim _manifestFetchGate = new(1, 1);
+        private CancellationTokenSource? _manifestFetchCts;
+        private CancellationTokenSource? _autoManifestCts;
+        private bool _manifestFetchRunning;
+        private bool _kernelRepairPromptShown;
+        private DateTimeOffset _lastAutoManifestCheckUtc = DateTimeOffset.MinValue;
+        // ManifestDeX is the normal online path. Archive downloads remain a
+        // manual fallback and must not poll R2/GitHub in the background.
+        private const bool ArchiveManifestBackgroundFetchEnabled = false;
+        private const int AutoManifestCooldownSeconds = 30;
+        private const string SettingsKeyPath = @"Software\YutuSteamTools";
+        private const string AutoManifestEnabledValueName = "AutoManifestEnabled";
         private SimpleTrayIcon? _trayIcon;
         private SteamLaunchService? _steamWatch;
         private GameVisibilityService? _gameVisibility;
@@ -40,38 +57,239 @@ namespace OpenSteamKitten
             _steamPathService = new SteamPathService();
             _installService = new InstallService(_steamPathService);
             _luaFileService = new LuaFileService(_steamPathService);
+            _webLuaImportService = new WebLuaImportService(_luaFileService);
             _processService = new ProcessService(_steamPathService);
-            _updateService = new UpdateService();
+            _updateService = new UpdateService(_installService);
             _cleanupService = new CleanupService(_steamPathService);
+            _manifestFetchService = new SteamManifestFetchService(_steamPathService);
+            _luaFileService.LuaFileAdded += LuaFileService_LuaFileAdded;
 
             // 初始化托盘图标
             _trayIcon = new SimpleTrayIcon(
-                "OpenSteam Kitten - 双击打开 Steam",
+                "玉兔 SteamTools - 双击打开 Steam",
                 () => _processService.StartSteam(),
                 () => Application.Current.Shutdown()
             );
             // 托盘菜单：随 Steam 启动（与浮窗菜单共用注册表为同一真相源）
             _trayIcon.AddCheckableItem(
-                "随 Steam 启动 🚀",
+                "随 Steam 启动",
                 getCurrent: () => SteamLaunchService.IsEnabled(),
                 onToggle: enabled => { if (enabled) SteamLaunchService.Enable(); else SteamLaunchService.Disable(); }
             );
             // 托盘菜单：前台进程加载 Steam Overlay 时隐藏悬浮窗
             _trayIcon.AddCheckableItem(
-                "Steam 游戏时隐藏悬浮窗 🎮",
+                "Steam 游戏时隐藏悬浮窗",
                 getCurrent: () => GameVisibilityService.IsEnabled(),
                 onToggle: ToggleHideInGame
             );
             // 托盘菜单：显示/隐藏悬浮窗（动态文案，置顶以便隐藏后快速恢复）
             _trayIcon.AddDynamicItem(
-                getText: () => IsVisible ? "隐藏悬浮窗 👁" : "显示悬浮窗 👁",
+                getText: () => IsVisible ? "隐藏悬浮窗" : "显示悬浮窗",
                 onClick: ToggleFloatingWindow
             );
+            _trayIcon.AddDynamicItem(
+                getText: () => "新手引导",
+                onClick: () => Dispatcher.Invoke(() => ShowNewUserGuide(isFirstRun: false))
+            );
+            _trayIcon.AddDynamicItem(
+                getText: () => "关闭 Steam",
+                onClick: async () => await CloseSteamWithConfirmAsync()
+            );
+        }
+
+        public void HandleProtocolArgs(string[]? args)
+        {
+            _ = HandleProtocolArgsAsync(args ?? Array.Empty<string>());
+        }
+
+        private async Task HandleProtocolArgsAsync(string[] args)
+        {
+            string? uriArg = args.FirstOrDefault(arg =>
+                Uri.TryCreate(arg, UriKind.Absolute, out var candidate) &&
+                ProtocolService.IsSupportedScheme(candidate.Scheme));
+
+            if (string.IsNullOrWhiteSpace(uriArg))
+            {
+                if (args.Contains("--activate", StringComparer.OrdinalIgnoreCase))
+                    ShowFloatingWindow();
+                return;
+            }
+
+            if (!Uri.TryCreate(uriArg, UriKind.Absolute, out var uri) ||
+                !ProtocolService.IsSupportedScheme(uri.Scheme))
+            {
+                ShowFloatingWindow();
+                return;
+            }
+
+            string action = NormalizeProtocolAction(uri);
+            switch (action)
+            {
+                case "show":
+                case "open":
+                    ShowFloatingWindow();
+                    break;
+
+                case "check-update":
+                case "update":
+                    ShowFloatingWindow();
+                    await SilentUpdateCheckAsync(isManual: true);
+                    break;
+
+                case "open-lua-folder":
+                case "lua":
+                    ShowFloatingWindow();
+                    _processService.OpenLuaDirectory();
+                    break;
+
+                case "open-steam":
+                case "steam":
+                    ShowFloatingWindow();
+                    _processService.StartSteam();
+                    break;
+
+                case "import":
+                case "import-lua":
+                case "download-lua":
+                    ShowFloatingWindow();
+                    await HandleImportLuaProtocolAsync(uri);
+                    break;
+
+                default:
+                    ShowFloatingWindow();
+                    break;
+            }
+        }
+
+        private static string NormalizeProtocolAction(Uri uri)
+        {
+            string host = uri.Host.Trim('/');
+            string path = uri.AbsolutePath.Trim('/');
+            string action = string.Join("/", new[] { host, path }.Where(part => !string.IsNullOrWhiteSpace(part)));
+            return string.IsNullOrWhiteSpace(action) ? "show" : action.ToLowerInvariant();
+        }
+
+        private async Task HandleImportLuaProtocolAsync(Uri uri)
+        {
+            var query = ParseProtocolQuery(uri.Query);
+            query.TryGetValue("url", out string? urlText);
+            query.TryGetValue("appid", out string? appid);
+            query.TryGetValue("name", out string? name);
+
+            if (string.IsNullOrWhiteSpace(urlText) || !Uri.TryCreate(urlText, UriKind.Absolute, out var downloadUri))
+            {
+                YutuDialogWindow.ShowMessage(this,
+                    "导入失败",
+                    "导入链接无效，请回到 WEsteam 页面重新点击「导入玉兔」。",
+                    "知道了",
+                    YutuDialogKind.Warning);
+                return;
+            }
+
+            string displayName = !string.IsNullOrWhiteSpace(name)
+                ? name.Trim()
+                : (!string.IsNullOrWhiteSpace(appid) ? "AppID " + appid.Trim() : "该游戏");
+
+            System.Windows.Media.Brush originalFill = BackgroundEllipse.Fill;
+            BackgroundEllipse.Fill = new SolidColorBrush(Color.FromRgb(0x0B, 0x2D, 0x22));
+            try
+            {
+                await _webLuaImportService.ImportFromOfficialUrlAsync(downloadUri, appid, name);
+                var restart = YutuDialogWindow.ShowConfirm(this,
+                    "导入成功",
+                    $"「{displayName}」Lua 清单已导入。\n\n一般无需重启 Steam；若游戏库暂未刷新，再重启 Steam 即可。\n\n要现在重启 Steam 吗？",
+                    "重启 Steam",
+                    "稍后重启",
+                    YutuDialogKind.Success);
+
+                if (restart)
+                    await RestartSteamWithLatestKernelAsync();
+            }
+            catch (Exception ex)
+            {
+                YutuDialogWindow.ShowMessage(this,
+                    "导入失败",
+                    $"导入失败：{ex.Message}\n\n请回到 WEsteam 页面重新点击导入，或改用手动下载后拖入玉兔。",
+                    "知道了",
+                    YutuDialogKind.Error);
+            }
+            finally
+            {
+                BackgroundEllipse.Fill = originalFill;
+            }
+        }
+
+        private static Dictionary<string, string> ParseProtocolQuery(string query)
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string raw = (query ?? string.Empty).TrimStart('?');
+            if (string.IsNullOrWhiteSpace(raw))
+                return result;
+
+            string[] parts = raw.Split('&', StringSplitOptions.RemoveEmptyEntries);
+            int urlPartIndex = Array.FindIndex(parts, part =>
+            {
+                string key = GetQueryKey(part);
+                return key.Equals("url", StringComparison.OrdinalIgnoreCase);
+            });
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (i == urlPartIndex)
+                    continue;
+                AddQueryPart(result, parts[i], plusAsSpace: true);
+            }
+
+            if (urlPartIndex >= 0)
+            {
+                string urlAndTail = string.Join("&", parts.Skip(urlPartIndex));
+                string[] pair = urlAndTail.Split('=', 2);
+                if (pair.Length > 1)
+                    result["url"] = DecodeQueryValue(pair[1], plusAsSpace: false);
+            }
+
+            return result;
+        }
+
+        private static void AddQueryPart(Dictionary<string, string> result, string part, bool plusAsSpace)
+        {
+            string[] pair = part.Split('=', 2);
+            string key = DecodeQueryValue(pair[0], plusAsSpace: true).Trim();
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            string value = pair.Length > 1
+                ? DecodeQueryValue(pair[1], plusAsSpace)
+                : string.Empty;
+            result[key] = value;
+        }
+
+        private static string GetQueryKey(string part)
+        {
+            string[] pair = part.Split('=', 2);
+            return DecodeQueryValue(pair[0], plusAsSpace: true).Trim();
+        }
+
+        private static string DecodeQueryValue(string value, bool plusAsSpace)
+        {
+            string normalized = plusAsSpace ? value.Replace("+", " ") : value;
+            return Uri.UnescapeDataString(normalized);
+        }
+
+        private void ShowFloatingWindow()
+        {
+            _autoHiddenForGame = false;
+            Show();
+            Activate();
+            Topmost = true;
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)
         {
             _updateCts.Cancel();
+            _manifestFetchCts?.Cancel();
+            _autoManifestCts?.Cancel();
+            _luaFileService.LuaFileAdded -= LuaFileService_LuaFileAdded;
             _steamWatch?.Dispose();
             _gameVisibility?.Dispose();
             _trayIcon?.Dispose();
@@ -79,15 +297,181 @@ namespace OpenSteamKitten
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            HideFromAltTab();
             // 确保窗口在屏幕可见区域内
             EnsureWindowVisible();
 
             // 启动时静默检查更新（随 Steam 启动的静默模式不打扰；正常启动才检查）
             if (!_steamWatchMode)
-                _ = SilentUpdateCheckAsync(isManual: false);
+            {
+                if (OnboardingService.ShouldShowGuide())
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        ShowNewUserGuide(isFirstRun: true);
+                        _ = RunStartupChecksAsync();
+                    }));
+                }
+                else
+                {
+                    _ = RunStartupChecksAsync();
+                }
+            }
 
             if (GameVisibilityService.IsEnabled())
                 StartGameVisibility();
+
+            // 启动后后台检查一次，避免打开主界面时阻塞用户操作。
+            if (ArchiveManifestBackgroundFetchEnabled && IsAutomaticManifestEnabled())
+                ScheduleAutomaticManifestFetch(TimeSpan.FromSeconds(8), force: false);
+        }
+
+        private async Task RunStartupChecksAsync()
+        {
+            await SilentUpdateCheckAsync(isManual: false);
+
+            if (Application.Current.Dispatcher.HasShutdownStarted ||
+                Application.Current.Dispatcher.HasShutdownFinished)
+                return;
+
+            await PromptKernelRepairIfNeededAsync();
+        }
+
+        /// <summary>
+        /// 启动后只提示一次内核状态。解压程序不会修改 Steam 目录，必须由用户确认后执行修复。
+        /// </summary>
+        private async Task PromptKernelRepairIfNeededAsync()
+        {
+            if (_kernelRepairPromptShown)
+                return;
+
+            _kernelRepairPromptShown = true;
+
+            string status;
+            try
+            {
+                status = await Task.Run(() => _installService.GetInstallStatus());
+            }
+            catch
+            {
+                return;
+            }
+
+            if (status.Equals("已安装", StringComparison.Ordinal))
+                return;
+
+            bool needsRepair = status.Equals("需修复", StringComparison.Ordinal);
+            string title = needsRepair ? "内核 DLL 需要修复" : "内核 DLL 尚未安装";
+            string message = needsRepair
+                ? "检测到 Steam 目录中的内核 DLL 与玉兔当前版本不一致。\n\nSteam 如果显示“无互联网连接”或无法下载清单，通常就是内核没有正确应用。请完全退出 Steam 后点击“立即修复”，完成后重新启动 Steam。\n\n也可以点“稍后处理”，再右键玉兔悬浮窗手动点击“修复内核 DLL”。"
+                : "还没有检测到玉兔内核 DLL 已应用到 Steam。\n\n请完全退出 Steam 后点击“立即修复”，完成后重新启动 Steam。解压安装包不会自动覆盖 Steam 文件。\n\n也可以点“稍后处理”，再右键玉兔悬浮窗手动点击“修复内核 DLL”。";
+
+            bool repair = YutuDialogWindow.ShowConfirm(
+                this,
+                title,
+                message,
+                "立即修复",
+                "稍后处理",
+                YutuDialogKind.Warning);
+
+            if (repair)
+                await RepairKernelDllsAsync();
+        }
+
+        private void LuaFileService_LuaFileAdded(object? sender, EventArgs e)
+        {
+            if (!ArchiveManifestBackgroundFetchEnabled || !IsAutomaticManifestEnabled()) return;
+            // 连续导入多个 Lua 时只在最后一次变更后执行一次检查。
+            ScheduleAutomaticManifestFetch(TimeSpan.FromSeconds(2), force: true);
+        }
+
+        private static bool IsAutomaticManifestEnabled()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(SettingsKeyPath);
+                return Convert.ToInt32(key?.GetValue(AutoManifestEnabledValueName, 1)) != 0;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        private static void SetAutomaticManifestEnabled(bool enabled)
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(SettingsKeyPath, writable: true);
+                key?.SetValue(AutoManifestEnabledValueName, enabled ? 1 : 0, RegistryValueKind.DWord);
+            }
+            catch { }
+        }
+
+        // 右键菜单：后台自动获取 Manifest（默认开启，可随时关闭）
+        private void AutoManifest_Click(object sender, RoutedEventArgs e)
+        {
+            bool enabled = AutoManifestMenuItem.IsChecked;
+            SetAutomaticManifestEnabled(enabled);
+            if (enabled && ArchiveManifestBackgroundFetchEnabled)
+                ScheduleAutomaticManifestFetch(TimeSpan.FromSeconds(2), force: true);
+            else
+                _autoManifestCts?.Cancel();
+        }
+
+        private void ScheduleAutomaticManifestFetch(TimeSpan delay, bool force)
+        {
+            _autoManifestCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _autoManifestCts = cts;
+            _ = RunAutomaticManifestFetchAsync(delay, force, cts.Token);
+        }
+
+        private async Task RunAutomaticManifestFetchAsync(TimeSpan delay, bool force, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await Task.Delay(delay, cancellationToken);
+                if (!force && DateTimeOffset.UtcNow - _lastAutoManifestCheckUtc < TimeSpan.FromSeconds(AutoManifestCooldownSeconds))
+                    return;
+                await _manifestFetchGate.WaitAsync(cancellationToken);
+
+                try
+                {
+                    _lastAutoManifestCheckUtc = DateTimeOffset.UtcNow;
+                    var result = await _manifestFetchService.FetchAsync(null, cancellationToken, quickR2Only: true);
+                    if (result.Downloaded > 0)
+                    {
+                        _ = Dispatcher.BeginInvoke(new Action(() => _trayIcon?.ShowNotification(
+                            "Manifest 已自动更新",
+                            $"已获取 {result.Downloaded} 个清单，Steam 可以直接继续下载。")));
+                    }
+                    else if (force && result.Errors.Count > 0)
+                    {
+                        _ = Dispatcher.BeginInvoke(new Action(() => _trayIcon?.ShowNotification(
+                            "Manifest 自动获取失败",
+                            "请打开“自动获取 Manifest”查看详细错误，或稍后重试。",
+                            warning: true)));
+                    }
+                }
+                finally
+                {
+                    _manifestFetchGate.Release();
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+            catch
+            {
+                // 后台检查不能影响主界面，详细信息由手动获取入口提供。
+            }
+            finally
+            {
+                // 保持后台轮询：R2 新上传清单后，玉兔无需重启或重新导入 Lua
+                // 即可在下一轮检查中发现。新的事件触发会取消并重置这个计时器。
+                if (!cancellationToken.IsCancellationRequested &&
+                    ArchiveManifestBackgroundFetchEnabled && IsAutomaticManifestEnabled())
+                    ScheduleAutomaticManifestFetch(TimeSpan.FromSeconds(AutoManifestCooldownSeconds), force: false);
+            }
         }
 
         private void EnsureWindowVisible()
@@ -151,7 +535,7 @@ namespace OpenSteamKitten
             {
                 e.Effects = System.Windows.DragDropEffects.Copy;
                 // 视觉反馈：变色为浅灰
-                BackgroundEllipse.Fill = new SolidColorBrush(Color.FromRgb(0x40, 0x40, 0x40));
+                BackgroundEllipse.Fill = new SolidColorBrush(Color.FromRgb(0x0B, 0x2D, 0x22));
             }
             else
             {
@@ -176,7 +560,7 @@ namespace OpenSteamKitten
         private async void Window_Drop(object sender, System.Windows.DragEventArgs e)
         {
             // 恢复颜色
-            BackgroundEllipse.Fill = new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A));
+            BackgroundEllipse.Fill = new SolidColorBrush(Color.FromRgb(0x07, 0x11, 0x1E));
 
             if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
                 return;
@@ -242,7 +626,7 @@ namespace OpenSteamKitten
                     if (luaCount > 0)
                         message += $"- {luaCount} 个 Lua 文件 → config/lua/\n";
                     if (manifestCount > 0)
-                        message += $"- {manifestCount} 个 Manifest 文件 → config/depotcache/";
+                        message += $"- {manifestCount} 个 Manifest 文件 → depotcache/";
 
                     MessageBox.Show(
                         this,
@@ -254,13 +638,100 @@ namespace OpenSteamKitten
             }
         }
 
-        // 右键菜单：安装 DLL
+        // 右键菜单：修复内核 DLL
         private async void InstallDlls_Click(object sender, RoutedEventArgs e)
         {
-            await _installService.InstallDllsAsync();
+            await RepairKernelDllsAsync();
         }
 
-        // 右键菜单：一键清理（三类分别调用，各自走确认流程）
+        private const int GWL_EXSTYLE = -20;
+        private const int WS_EX_TOOLWINDOW = 0x00000080;
+        private const int WS_EX_APPWINDOW = 0x00040000;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int GetWindowLong(IntPtr hwnd, int index);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int SetWindowLong(IntPtr hwnd, int index, int newStyle);
+
+        private void HideFromAltTab()
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            int style = GetWindowLong(hwnd, GWL_EXSTYLE);
+            SetWindowLong(hwnd, GWL_EXSTYLE, (style | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW);
+        }
+
+        private async Task RepairKernelDllsAsync()
+        {
+            UpdateCheckResult? info = null;
+            try
+            {
+                info = await _updateService.CheckForUpdatesAsync();
+            }
+            catch (Exception ex)
+            {
+                var fallback = MessageBox.Show(
+                    $"无法检查官网内核版本：{ex.Message}\n\n是否使用本地内置内核 DLL 修复？",
+                    "修复内核 DLL",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (fallback == MessageBoxResult.Yes)
+                    await _installService.InstallDllsAsync(confirmOverwrite: false);
+                return;
+            }
+
+            if (info.ErrorMessage != null)
+            {
+                var fallback = MessageBox.Show(
+                    $"无法检查官网内核版本：{info.ErrorMessage}\n\n是否使用本地内置内核 DLL 修复？",
+                    "修复内核 DLL",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (fallback == MessageBoxResult.Yes)
+                    await _installService.InstallDllsAsync(confirmOverwrite: false);
+                return;
+            }
+
+            if (info.CoreUpdateAvailable)
+            {
+                var choice = MessageBox.Show(
+                    $"检测到官网有新版内核：{info.CurrentCore} → {info.LatestCore}\n\n建议下载并安装最新版，避免把本地旧 DLL 覆盖到 Steam。\n是否立即更新内核？",
+                    "修复内核 DLL",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (choice == MessageBoxResult.Yes)
+                    await ApplyUpdateWithProgressAsync(info, isManual: true);
+                return;
+            }
+
+            await _installService.InstallDllsAsync(confirmOverwrite: false);
+        }
+
+        // 右键菜单：新手引导
+        private void ShowGuide_Click(object sender, RoutedEventArgs e)
+        {
+            ShowNewUserGuide(isFirstRun: false);
+        }
+
+        private void ShowNewUserGuide(bool isFirstRun)
+        {
+            var guide = new GuideWindow(showRememberOption: isFirstRun)
+            {
+                Owner = this
+            };
+
+            guide.ShowDialog();
+
+            if (isFirstRun && guide.DoNotShowAgain)
+                OnboardingService.MarkGuideSeen();
+        }
+
+        // 右键菜单：一键清理全部
+        private async void CleanAll_Click(object sender, RoutedEventArgs e)
+            => await _cleanupService.CleanupAsync(CleanupScope.Dll | CleanupScope.Lua | CleanupScope.Manifest);
+
+        // 右键菜单：分类清理（三类分别调用，各自走确认流程）
         private async void CleanDlls_Click(object sender, RoutedEventArgs e)
             => await _cleanupService.CleanupAsync(CleanupScope.Dll);
 
@@ -270,16 +741,113 @@ namespace OpenSteamKitten
         private async void CleanManifests_Click(object sender, RoutedEventArgs e)
             => await _cleanupService.CleanupAsync(CleanupScope.Manifest);
 
+        // 右键菜单：清单管理
+        private void ManageLuaEntries_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var window = new LuaEntryManagerWindow(_luaFileService, _processService)
+                {
+                    Owner = this
+                };
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                YutuDialogWindow.ShowMessage(this, "清单管理打开失败",
+                    $"打开清单管理时发生错误：{ex.Message}\n\n玉兔主界面仍可继续使用，请重试或检查 Steam Lua 目录。",
+                    "知道了", YutuDialogKind.Error);
+            }
+        }
+
         // 右键菜单：打开 Lua 目录
         private void OpenLuaFolder_Click(object sender, RoutedEventArgs e)
         {
             _processService.OpenLuaDirectory();
         }
 
+        // 右键菜单：按 Lua 中的 depot 自动获取最新 Manifest
+        private async void FetchManifests_Click(object sender, RoutedEventArgs e)
+        {
+            if (_manifestFetchRunning) return;
+            if (!await _manifestFetchGate.WaitAsync(0))
+            {
+                MessageBox.Show(this, "后台正在检查 Manifest，请稍候再试。", "自动获取 Manifest",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            _manifestFetchRunning = true;
+            FetchManifestsMenuItem.IsEnabled = false;
+            using var fetchCts = new CancellationTokenSource();
+            _manifestFetchCts = fetchCts;
+            ManifestFetchProgressWindow? progressWindow = null;
+            try
+            {
+                progressWindow = new ManifestFetchProgressWindow { Owner = this };
+                progressWindow.CancelRequested += (_, _) => fetchCts.Cancel();
+                progressWindow.Show();
+                var progress = new Progress<(int done, int total, string text)>(p => progressWindow.Report(p.done, p.total, p.text));
+                var result = await _manifestFetchService.FetchAsync(progress, fetchCts.Token);
+
+                string message;
+                if (result.Success)
+                {
+                    message = $"已自动获取 {result.Downloaded} 个 Manifest 清单。";
+                    if (result.Skipped > 0)
+                        message += $"\n已是最新并跳过 {result.Skipped} 个。";
+                    message += $"\n\n文件位置：{result.DepotCacheDirectory}";
+                    if (result.MissingDepotIds.Count > 0)
+                        message += $"\n\n未找到 {result.MissingDepotIds.Count} 个 depot，可能是仓库尚未收录或分支已更新。";
+                    if (result.Warnings.Count > 0)
+                        message += "\n\n提示：\n" + string.Join("\n", result.Warnings);
+                }
+                else
+                {
+                    message = result.Errors.FirstOrDefault() ?? "没有获取到 Manifest。";
+                    message += "\n\n可能原因：Steam 数据接口、GitHub API/raw 被网络阻断或触发限流。请检查网络/VPN 或配置代理后重试，也可以将 .manifest 文件直接拖入玉兔悬浮窗。";
+                }
+                MessageBox.Show(this, message, "自动获取 Manifest", MessageBoxButton.OK,
+                    result.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            }
+            catch (OperationCanceledException) when (fetchCts.IsCancellationRequested)
+            {
+                MessageBox.Show(this, "Manifest 获取已取消。", "自动获取 Manifest", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"自动获取失败：{ex.Message}\n\n也可以将 .manifest 文件直接拖入玉兔悬浮窗。",
+                    "自动获取 Manifest", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                progressWindow?.Close();
+                _manifestFetchCts = null;
+                _manifestFetchRunning = false;
+                FetchManifestsMenuItem.IsEnabled = true;
+                _manifestFetchGate.Release();
+            }
+        }
+
         // 右键菜单：打开 Steam
         private void OpenSteam_Click(object sender, RoutedEventArgs e)
         {
             _processService.StartSteam();
+        }
+
+        // 右键菜单：关闭 Steam（不退出玉兔工具）
+        private async void CloseSteam_Click(object sender, RoutedEventArgs e)
+        {
+            await CloseSteamWithConfirmAsync();
+        }
+
+        private async Task CloseSteamWithConfirmAsync()
+        {
+            var r = MessageBox.Show(this, "确认关闭 Steam？\n这将结束当前 Steam 相关进程，但不会退出玉兔工具。",
+                "关闭 Steam", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (r != MessageBoxResult.Yes) return;
+
+            await _processService.CloseSteamAsync();
         }
 
         // 右键菜单：重启 Steam（关闭当前 Steam 并重新启动）
@@ -324,7 +892,7 @@ namespace OpenSteamKitten
             if (!info.AnyUpdateAvailable)
             {
                 if (isManual)
-                    MessageBox.Show($"已是最新版本 🎉\n\n小猫 v{info.CurrentShell} / 内核 {info.CurrentCore}",
+                    MessageBox.Show($"已是最新版本\n\n玉兔 v{info.CurrentShell} / 内核 {info.CurrentCore}",
                         "检查更新", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -334,9 +902,9 @@ namespace OpenSteamKitten
             sb.AppendLine("发现可用更新：\n");
             sb.AppendLine(info.ShellUpdateAvailable
                 ? (info.ShellContentChanged
-                    ? $"• 小猫：v{info.CurrentShell}（同版本文件更新）"
-                    : $"• 小猫：v{info.CurrentShell} → v{info.LatestShell}")
-                : $"• 小猫：v{info.CurrentShell}（已是最新）");
+                    ? $"• 玉兔：v{info.CurrentShell}（同版本文件更新）"
+                    : $"• 玉兔：v{info.CurrentShell} → v{info.LatestShell}")
+                : $"• 玉兔：v{info.CurrentShell}（已是最新）");
             sb.AppendLine(info.CoreUpdateAvailable
                 ? (info.CoreContentChanged
                     ? $"• 内核：{info.CurrentCore}（同版本文件更新）"
@@ -347,9 +915,26 @@ namespace OpenSteamKitten
             var choice = MessageBox.Show(sb.ToString(), "发现新版本", MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (choice != MessageBoxResult.Yes) return;
 
+            await ApplyUpdateWithProgressAsync(info, isManual);
+        }
+
+        private async Task ApplyUpdateWithProgressAsync(UpdateCheckResult info, bool isManual)
+        {
+            UpdateProgressWindow? progressWindow = null;
             try
             {
-                var apply = await _updateService.ApplyUpdateAsync(info, null, _updateCts.Token);
+                progressWindow = new UpdateProgressWindow
+                {
+                    Owner = this
+                };
+                progressWindow.Show();
+                progressWindow.Activate();
+
+                var progress = new Progress<double>(value => progressWindow.SetProgress(value));
+                var apply = await _updateService.ApplyUpdateAsync(info, progress, _updateCts.Token);
+
+                progressWindow.Close();
+                progressWindow = null;
                 await HandleApplyResultAsync(info, apply);
             }
             catch (Exception ex)
@@ -357,6 +942,10 @@ namespace OpenSteamKitten
                 // 用户中途退出（取消）时不弹错误框
                 if (isManual && !_updateCts.IsCancellationRequested)
                     MessageBox.Show($"更新失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                progressWindow?.Close();
             }
         }
 
@@ -366,23 +955,12 @@ namespace OpenSteamKitten
             switch (apply.Outcome)
             {
                 case UpdateApplyResult.OutcomeKind.SuccessRestartFree:
-                    // 仅内核更新：已原地完成，提示后全自动应用到 Steam
+                    // 仅内核更新：已下载官网包并写入 Steam 根目录，同时刷新本地缓存
                     MessageBox.Show($"{apply.Message}", "更新成功", MessageBoxButton.OK, MessageBoxImage.Information);
-                    try { await _installService.InstallDllsAsync(); }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"应用到 Steam 失败：{ex.Message}\n可稍后点击「一键安装 DLL」重试。",
-                            "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    }
                     break;
 
                 case UpdateApplyResult.OutcomeKind.SuccessRestartNeeded:
-                    // 壳有更新：文件已就位。若内核也更新了，先把新 DLL 推到 Steam，再重启替换 exe
-                    if (info.CoreUpdateAvailable)
-                    {
-                        try { await _installService.InstallDllsAsync(); }
-                        catch { /* 推 Steam 失败不阻断重启 */ }
-                    }
+                    // 壳更新会在退出后自解压覆盖。若同时含内核更新，重启后再把新 DLL 推到 Steam。
                     _trayIcon?.Dispose();
                     MessageBox.Show("更新已下载，程序即将重启以完成更新。", "重启更新",
                         MessageBoxButton.OK, MessageBoxImage.Information);
@@ -419,19 +997,51 @@ namespace OpenSteamKitten
             }
         }
 
+        public async Task ApplyUpdatedCoreToSteamAsync()
+        {
+            try { await _installService.InstallDllsAsync(confirmOverwrite: false); }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"内核已更新，但应用到 Steam 失败：{ex.Message}\n可稍后点击「修复内核 DLL」重试。",
+                    "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private async Task RestartSteamWithLatestKernelAsync()
+        {
+            SteamProcessHelper.TerminateSteamProcesses();
+            await Task.Delay(1200);
+
+            bool installed = await _installService.InstallDllsAsync(
+                confirmOverwrite: false,
+                showResult: false);
+            if (!installed)
+            {
+                var retry = MessageBox.Show(this,
+                    "Lua 已导入，但内核 DLL 没有成功应用到 Steam。\n\n如果直接启动 Steam，游戏仍可能显示「购买」。是否继续启动 Steam？",
+                    "内核未应用",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (retry != MessageBoxResult.Yes)
+                    return;
+            }
+
+            _processService.StartSteam();
+        }
+
         // 右键菜单：关于
         private void About_Click(object sender, RoutedEventArgs e)
         {
             string steamPath = _steamPathService.GetSteamPath() ?? "未检测到";
             string installStatus = _installService.GetInstallStatus();
-            string kittenVersion = _updateService.GetCurrentVersion();
+            string yutuVersion = _updateService.GetCurrentVersion();
             string coreVersion = _updateService.GetCoreVersion();
 
             MessageBox.Show(
-                $"OpenSteam Kitten v{kittenVersion}\n\n" +
-                $"一个轻量级 GUI 壳程序，用于简化 OpenSteamTool 的使用。\n\n" +
+                $"玉兔 SteamTools v{yutuVersion}\n\n" +
+                $"一个玉兔主题的轻量级 Steam 工具助手。\n\n" +
                 $"版本信息:\n" +
-                $"• 小猫版本: v{kittenVersion}\n" +
+                $"• 玉兔版本: v{yutuVersion}\n" +
                 $"• 内核版本: {coreVersion}\n\n" +
                 $"Steam 路径: {steamPath}\n" +
                 $"安装状态: {installStatus}\n\n" +
@@ -440,10 +1050,9 @@ namespace OpenSteamKitten
                 $"• 拖入 .lua / .manifest 文件：添加到配置目录\n" +
                 $"• Ctrl + 拖入：删除对应文件\n" +
                 $"• 右键菜单：更多功能\n\n" +
-                $"项目地址:\n" +
-                $"OpenSteam Kitten: https://github.com/justamokou/OpenSteam-Kitten\n" +
-                $"OpenSteamTool: https://github.com/OpenSteam001/OpenSteamTool",
-                "关于 OpenSteam Kitten",
+                $"官方网站:\n" +
+                $"https://www.weyydsgame.com",
+                "关于玉兔 SteamTools",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
@@ -529,6 +1138,9 @@ namespace OpenSteamKitten
                 Activate();
                 Topmost = true;
             }
+
+            if (ArchiveManifestBackgroundFetchEnabled && IsAutomaticManifestEnabled())
+                ScheduleAutomaticManifestFetch(TimeSpan.FromSeconds(3), force: false);
         }
 
         private void OnSteamOverlayStateChanged(bool isSteamOverlayActive)

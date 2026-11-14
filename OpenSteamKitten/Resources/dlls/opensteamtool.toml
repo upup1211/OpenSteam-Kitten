@@ -1,0 +1,25 @@
+[log]
+level = "debug"
+
+[manifest]
+url = "manifestdex"
+timeout_resolve_ms = 5000
+timeout_connect_ms = 5000
+timeout_send_ms = 10000
+timeout_recv_ms = 10000
+
+[stats]
+enable_api = true
+
+[license]
+startup_batch_size = 128
+background_batch_size = 128
+background_interval_ms = 1000
+
+[cloud]
+enabled = false
+
+[donor]
+# Upload short-lived Manifest request codes to the Yutu archive queue.
+enabled = true
+url = "https://www.weyydsgame.com/manifestcode/submit"

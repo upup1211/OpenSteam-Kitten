@@ -1,0 +1,116 @@
+<Window x:Class="OpenSteamKitten.GuideWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="新手引导 - 玉兔 SteamTools"
+        Width="540"
+        Height="600"
+        MinWidth="540"
+        MinHeight="600"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#FF07111E"
+        Foreground="#FFF8FAFC">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="StepTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style x:Key="StepBody" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="LineHeight" Value="20"/>
+            <Setter Property="Foreground" Value="#FFD5E7DF"/>
+        </Style>
+        <Style x:Key="GuideButton" TargetType="Button">
+            <Setter Property="MinWidth" Value="96"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Background" Value="#FF21D07A"/>
+            <Setter Property="Foreground" Value="#FF03120B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="64"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Width="52" Height="52" CornerRadius="26" ClipToBounds="True" BorderBrush="#FF21D07A" BorderThickness="1">
+                <Image Source="pack://siteoforigin:,,,/Resources/branding/yutu-steam-app.png"
+                       Stretch="UniformToFill"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Border>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="第一次使用按这个顺序来"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           Foreground="#FFFFFFFF"/>
+                <TextBlock Text="完成基础安装后，再拖入配置文件。以后日常操作都在右键菜单里。"
+                           Margin="0,6,0,0"
+                           FontSize="13"
+                           Foreground="#FFA9C7BA"/>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Margin="0,24,0,18">
+            <Border Background="#FF0D1B2A" BorderBrush="#3321D07A" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="1. 先修复内核 DLL" Style="{StaticResource StepTitle}"/>
+                    <TextBlock Text="完全退出 Steam 后，右键玉兔悬浮窗，点击“修复内核 DLL”。修复完成后重新启动 Steam，让改动生效。"
+                               Style="{StaticResource StepBody}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Background="#FF0D1B2A" BorderBrush="#3321D07A" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="2. 再添加配置文件" Style="{StaticResource StepTitle}"/>
+                    <TextBlock Text="把 .lua 或 .manifest 文件直接拖到玉兔悬浮窗上。按住 Ctrl 再拖入，可以删除 Steam 配置目录里的对应文件。"
+                               Style="{StaticResource StepBody}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Background="#FF0D1B2A" BorderBrush="#3321D07A" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="3. Steam 显示“无互联网连接”" Style="{StaticResource StepTitle}"/>
+                    <TextBlock Text="这通常表示内核 DLL 还没有应用到 Steam。完全退出 Steam 后，再次点击“修复内核 DLL”，完成后重新启动 Steam。解压安装包不会自动覆盖 Steam 文件。"
+                               Style="{StaticResource StepBody}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Background="#FF0D1B2A" BorderBrush="#3321D07A" BorderThickness="1" CornerRadius="6" Padding="16">
+                <StackPanel>
+                    <TextBlock Text="4. 推荐设置" Style="{StaticResource StepTitle}"/>
+                    <TextBlock Text="常用时可以开启“随 Steam 启动”。游戏时不想遮挡画面，可以开启“Steam 游戏时隐藏悬浮窗”。"
+                               Style="{StaticResource StepBody}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <Grid Grid.Row="2">
+            <CheckBox x:Name="DoNotShowAgainCheckBox"
+                      Content="下次启动不再自动显示"
+                      IsChecked="True"
+                      VerticalAlignment="Center"
+                      Foreground="#FFD5E7DF"/>
+            <Button Content="知道了"
+                    Style="{StaticResource GuideButton}"
+                    HorizontalAlignment="Right"
+                    Click="Close_Click"/>
+        </Grid>
+    </Grid>
+</Window>
