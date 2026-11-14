@@ -297,6 +297,7 @@ namespace OpenSteamKitten
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            // 从 Alt+Tab 切换列表中隐藏：将窗口设为工具窗口
             HideFromAltTab();
             // 确保窗口在屏幕可见区域内
             EnsureWindowVisible();
@@ -474,6 +475,32 @@ namespace OpenSteamKitten
             }
         }
 
+        // Alt+Tab 相关的 Win32 扩展窗口样式
+        private const int GWL_EXSTYLE = -20;
+        private const int WS_EX_TOOLWINDOW = 0x00000080;
+        private const int WS_EX_APPWINDOW = 0x00040000;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int GetWindowLong(IntPtr hwnd, int index);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int SetWindowLong(IntPtr hwnd, int index, int newStyle);
+
+        /// <summary>
+        /// 把窗口标记为工具窗口，使其不出现在 Alt+Tab 切换列表中。
+        /// </summary>
+        private void HideFromAltTab()
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero)
+                return;
+
+            int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+            // 工具窗口不进 Alt+Tab；同时清掉 APPWINDOW 以免被强制显示
+            exStyle = (exStyle | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW;
+            SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);
+        }
+
         private void EnsureWindowVisible()
         {
             // 获取屏幕工作区
@@ -642,24 +669,6 @@ namespace OpenSteamKitten
         private async void InstallDlls_Click(object sender, RoutedEventArgs e)
         {
             await RepairKernelDllsAsync();
-        }
-
-        private const int GWL_EXSTYLE = -20;
-        private const int WS_EX_TOOLWINDOW = 0x00000080;
-        private const int WS_EX_APPWINDOW = 0x00040000;
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern int GetWindowLong(IntPtr hwnd, int index);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern int SetWindowLong(IntPtr hwnd, int index, int newStyle);
-
-        private void HideFromAltTab()
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            if (hwnd == IntPtr.Zero) return;
-            int style = GetWindowLong(hwnd, GWL_EXSTYLE);
-            SetWindowLong(hwnd, GWL_EXSTYLE, (style | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW);
         }
 
         private async Task RepairKernelDllsAsync()
@@ -1047,7 +1056,7 @@ namespace OpenSteamKitten
                 $"安装状态: {installStatus}\n\n" +
                 $"使用说明:\n" +
                 $"• 双击悬浮窗：启动 Steam\n" +
-                $"• 拖入 .lua / .manifest 文件：添加到配置目录\n" +
+                $"• 拖入 .lua / .manifest 文件：添加到对应目录\n" +
                 $"• Ctrl + 拖入：删除对应文件\n" +
                 $"• 右键菜单：更多功能\n\n" +
                 $"官方网站:\n" +
