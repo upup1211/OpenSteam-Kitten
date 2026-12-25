@@ -1,36 +1,36 @@
 {
   "schema": 1,
-  "shell": "1.5.71",
-  "core": "1.4.28",
+  "shell": "1.5.72",
+  "core": "1.5.9",
   "package": null,
   "files": {
     "VERSION": {
-      "sha256": "e176e77f2ba91529a1ece90ad0d9814b39f9cedc32941263d209b7e32c038299",
+      "sha256": "9fc9d3cdb048e171b1a1396557fbe81bbd7d9223a21969c49e3374c348fd09a0",
       "size": 6
     },
     "Resources/dlls/OpenSteamTool.dll": {
-      "sha256": "ce36a851841b1bee8034b1b72c87cb9ab6d6c84c7e2a5e1702d0c74c0c774cf2",
-      "size": 1894400
+      "sha256": "7d39ee205b3a0052c93735faa1ef409b18f3572eeb70513c3d14bd1f3b6a69e5",
+      "size": 2959872
     },
     "Resources/dlls/dwmapi.dll": {
-      "sha256": "c0708f284390a1dabb13c7bda3c40f8d4d5a365fa6a3703c26c13bb9e0b2f04e",
-      "size": 108032
+      "sha256": "ad85d245ede9c5cba7f3c99211d92454e819f89f53a44fa1dd65304891cf0e94",
+      "size": 111616
     },
     "Resources/dlls/xinput1_4.dll": {
-      "sha256": "4f5fd4eff9542c9628a689dedd60b7e94650ee4a9b50895691ffe25283c41c71",
+      "sha256": "817c6b6301d04443a500eec8b02ae1ff8e3af3b98824041d7ab7d626c0d3cbe8",
       "size": 121344
     },
     "Resources/dlls/VERSION.txt": {
-      "sha256": "72f9d179a000736f53f90e4113fedd0e0d69c92a25a4f8327aedb7b98e244dc4",
-      "size": 6
+      "sha256": "e5ea9b51714d0a87c92b38ac3281c5afdc2f2ba412a95968f17c0bb67f58d5c8",
+      "size": 5
     },
     "Resources/dlls/opensteamtool.toml": {
       "sha256": "492590276fe8d99f72176193573ddaa543c819cd9c0c21bd738747f85ad45c0f",
       "size": 450
     },
     "Resources/dlls/opensteamtool/metadata-snapshot.json": {
-      "sha256": "a6a313d333571a5a6faab3d4790a2baa82c844bb7d1203e58ebf76aa1e345b4d",
-      "size": 27433
+      "sha256": "4639e80e694570e8178bb1613ef377d7b8e4c3e0373c4d87b2424090658670f0",
+      "size": 28572
     },
     "Resources/dlls/opensteamtool/ipc/steamclient/0e68d65dc938eda6104ba52b656ee525da624e7b5c9f09c3ba4131c27dc6f7ec.toml": {
       "sha256": "354f59c0388f2aff8bd726fc461f0fd89fbb6d8f3c3e32b63dfae2ab3eae3139",
@@ -90,6 +90,10 @@
     },
     "Resources/dlls/opensteamtool/ipc/steamclient/3f864358fcf50e49e0a8c6bb8e1bf175e381f5628e4cd4997a59ca5e3976afe5.toml": {
       "sha256": "5b0954467c0680706acd2b17fcd5e9c96b23f1cee6cbe00be680fca6efbfaec9",
+      "size": 934
+    },
+    "Resources/dlls/opensteamtool/ipc/steamclient/4471517105b1fbd603441b38db04570d185a9c993e3aa54b5cc237c3eb1fe51f.toml": {
+      "sha256": "fd3f1b51843120f1417f4ab1f9d32359f15a795bdedc4a14ef893520a53c67d6",
       "size": 934
     },
     "Resources/dlls/opensteamtool/ipc/steamclient/44d99a1d170fbc33cca72b7e1edc5200f551687c54a5acacd8e1f6093476a520.toml": {
@@ -160,6 +164,10 @@
       "sha256": "86db859bd5c9fe5fa02571c94a688353777a09b29077d8a88aa39857b4a249cf",
       "size": 934
     },
+    "Resources/dlls/opensteamtool/ipc/steamclient/90f24d3b2f6f8e627e0f1f0ae7d713aa86d0e86f70d2039a30907adbfdb5927c.toml": {
+      "sha256": "bc1aba2c223b225b60dc754ab503ac8f6df778f1d48bf2c6799f0c6c901a81ff",
+      "size": 934
+    },
     "Resources/dlls/opensteamtool/ipc/steamclient/9cb6df39646878f9ea02279e39536f35746664a09096fc5dc7fbb12aff0c35ee.toml": {
       "sha256": "d1082a253f533c39d1f4fa45836247af9938282c8024f0fdfb34c12529693be5",
       "size": 934
@@ -176,6 +184,10 @@
       "sha256": "bbaf4633741c3e185e4d0f83b1f5ef9437c37382b8281cf0d4200775319b86f9",
       "size": 934
     },
+    "Resources/dlls/opensteamtool/ipc/steamclient/a984dd3f1e6e863686489b957a88d707520aeb386a04534cce669de7054f1295.toml": {
+      "sha256": "c3d32f5083cd458bb3f02c90440591b62f89ed6c941d17e1e21afabc55d326f1",
+      "size": 934
+    },
     "Resources/dlls/opensteamtool/ipc/steamclient/afd63785ca7399e3e79b01005535c41624508f3ad1c37676e55978223218763b.toml": {
       "sha256": "478839d8b7b7efb1b9614d0f66018e1ad116a19a167d4430ef53b2ffdc09d96a",
       "size": 934
@@ -184,12 +196,20 @@
       "sha256": "012a06ed69570e3e82facd134af7ffc8138f9c030438371c80254d007cf4535b",
       "size": 934
     },
+    "Resources/dlls/opensteamtool/ipc/steamclient/d2d085e724fd27ee7b52596f8848c622ae09dfbb6d5b73d0eb2cb51469b0d2d8.toml": {
+      "sha256": "1e15327dea5f57a9f0cd3a25d0bfc42aebd01956e8adfd9fb497a21ee50e93f0",
+      "size": 934
+    },
     "Resources/dlls/opensteamtool/ipc/steamclient/ea23997e2b376df52bf9bbd3f6d2ba628c3b669b45381c03948fe209a7a0e36f.toml": {
       "sha256": "ca5fe3ff75ac924b20f95c82703df3c2143ebf2dd85f7e3c46700eff44d0ce5e",
       "size": 934
     },
     "Resources/dlls/opensteamtool/ipc/steamclient/ec96d11e170da4da509a724a50a0a8407577502c9e2fa018e0f06f0ca294ffdc.toml": {
       "sha256": "201bd985aa65e484defee9dab4f934cd6c4b69a58f3ab663794716fad88a1394",
+      "size": 934
+    },
+    "Resources/dlls/opensteamtool/ipc/steamclient/f2b3fdef5dccbb75ba07f9f099d79b27c3d0815b7783e1a23888d2ccb808c4f6.toml": {
+      "sha256": "bc1aba2c223b225b60dc754ab503ac8f6df778f1d48bf2c6799f0c6c901a81ff",
       "size": 934
     },
     "Resources/dlls/opensteamtool/ipc/steamclient/f310e658367e4662859a8c6246d5b041ff17459546a765aade0539f4a759acc4.toml": {
@@ -557,12 +577,12 @@
       "size": 1307
     },
     "Resources/dlls/maintenance/metadata_check.exe": {
-      "sha256": "0305e032e902d1a25f64f75f4feb343c7ff98dc13e56443cb2b37a018f2ee04a",
-      "size": 648704
+      "sha256": "4cc7e19da4d950d0aeed81ed03f6e2c3b9104921ee9dae2ea2926e6acf318085",
+      "size": 658432
     },
     "Resources/dlls/maintenance/Update-Signatures.ps1": {
-      "sha256": "c48a993ba9afe16e9e6b4a86efe09e640494a83b55301c652772376cb1b47018",
-      "size": 5961
+      "sha256": "7335ab1001b3d2726d0c70609d33d7f4aa867349eab01e72cc45c2f892f9281b",
+      "size": 6074
     }
   }
 }

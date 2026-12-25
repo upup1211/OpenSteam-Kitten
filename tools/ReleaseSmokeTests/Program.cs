@@ -5,8 +5,11 @@ using System.Text.Json;
 using OpenSteamKitten.Services;
 
 if (args.Length != 4) throw new ArgumentException("Expected full ZIP, full manifest, core ZIP, core manifest.");
-var expectedCoreVersion = JsonDocument.Parse(File.ReadAllText(args[3]))
-    .RootElement.GetProperty("core").GetString();
+using var coreManifest = JsonDocument.Parse(File.ReadAllText(args[3]));
+var expectedCoreVersion = coreManifest.RootElement.GetProperty("core").GetString();
+int expectedMetadataCount = coreManifest.RootElement.GetProperty("files").EnumerateObject()
+    .Count(p => p.Name.StartsWith("Resources/dlls/opensteamtool/", StringComparison.OrdinalIgnoreCase)
+        && p.Name.EndsWith(".toml", StringComparison.OrdinalIgnoreCase));
 var root = Path.Combine(Path.GetTempPath(), "yutu-release-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 var service = new UpdateService();
@@ -26,8 +29,9 @@ try
         verify.Invoke(null, new object?[] { args[i * 2], manifest, i == 0 });
         var payload = Path.Combine(root, "payload-" + i);
         extract.Invoke(service, new object[] { args[i * 2], payload });
-        Require(Directory.GetFiles(Path.Combine(payload, "opensteamtool"), "*.toml", SearchOption.AllDirectories).Length == 131,
-                "All 131 signatures must survive extraction");
+        int actualMetadataCount = Directory.GetFiles(Path.Combine(payload, "opensteamtool"), "*.toml", SearchOption.AllDirectories).Length;
+        Require(expectedMetadataCount > 0 && actualMetadataCount == expectedMetadataCount,
+                $"All {expectedMetadataCount} signatures must survive extraction (got {actualMetadataCount})");
         Require(File.Exists(Path.Combine(payload, "maintenance", "Update-Signatures.ps1")), "Updater must survive extraction");
         Require(File.ReadAllText(Path.Combine(payload, "VERSION.txt")).Trim() == expectedCoreVersion,
                 "Core version must match the release manifest");

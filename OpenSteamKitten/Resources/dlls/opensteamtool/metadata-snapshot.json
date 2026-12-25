@@ -1,18 +1,18 @@
 {
-  "fetched_at_utc": "2026-09-14T15:59:53.0139175Z",
+  "fetched_at_utc": "2026-12-25T03:03:51.3436514Z",
   "repository": "https://github.com/OpenSteam001/steam-monitor",
   "sources": [
     {
       "channel": "pattern",
-      "commit": null,
-      "url": "https://codeload.github.com/OpenSteam001/steam-monitor/zip/refs/heads/pattern",
-      "archive_sha256": "d447d68925131afc2118e07f31416fe801ef405ec8143acfb3e57c1ea78a7ef7"
+      "commit": "134c9b19c104e2e1fc60bb9f3cfd8b79fec1b238",
+      "url": "https://codeload.github.com/OpenSteam001/steam-monitor/zip/134c9b19c104e2e1fc60bb9f3cfd8b79fec1b238",
+      "archive_sha256": "e58d2672254c0089f3192ba9d7e7a550f7c86ca3e34360e380b89fa52253b4c6"
     },
     {
       "channel": "ipc",
-      "commit": null,
-      "url": "https://codeload.github.com/OpenSteam001/steam-monitor/zip/refs/heads/ipc",
-      "archive_sha256": "1e36dc16c8d29d3faf58600e19ce98d408b07d1348f420bc324ecad8ce6f2f08"
+      "commit": "c61b16cc9f29479155d1aea6d1443b20c7ef43ea",
+      "url": "https://codeload.github.com/OpenSteam001/steam-monitor/zip/c61b16cc9f29479155d1aea6d1443b20c7ef43ea",
+      "archive_sha256": "ae209a91f177c4dc47a9feee4a74c7d71f47ce3314872d4c6d2d08a1bc519879"
     }
   ],
   "files": [
@@ -75,6 +75,10 @@
     {
       "path": "ipc/steamclient/3f864358fcf50e49e0a8c6bb8e1bf175e381f5628e4cd4997a59ca5e3976afe5.toml",
       "sha256": "5b0954467c0680706acd2b17fcd5e9c96b23f1cee6cbe00be680fca6efbfaec9"
+    },
+    {
+      "path": "ipc/steamclient/4471517105b1fbd603441b38db04570d185a9c993e3aa54b5cc237c3eb1fe51f.toml",
+      "sha256": "fd3f1b51843120f1417f4ab1f9d32359f15a795bdedc4a14ef893520a53c67d6"
     },
     {
       "path": "ipc/steamclient/44d99a1d170fbc33cca72b7e1edc5200f551687c54a5acacd8e1f6093476a520.toml",
@@ -145,6 +149,10 @@
       "sha256": "86db859bd5c9fe5fa02571c94a688353777a09b29077d8a88aa39857b4a249cf"
     },
     {
+      "path": "ipc/steamclient/90f24d3b2f6f8e627e0f1f0ae7d713aa86d0e86f70d2039a30907adbfdb5927c.toml",
+      "sha256": "bc1aba2c223b225b60dc754ab503ac8f6df778f1d48bf2c6799f0c6c901a81ff"
+    },
+    {
       "path": "ipc/steamclient/9cb6df39646878f9ea02279e39536f35746664a09096fc5dc7fbb12aff0c35ee.toml",
       "sha256": "d1082a253f533c39d1f4fa45836247af9938282c8024f0fdfb34c12529693be5"
     },
@@ -161,6 +169,10 @@
       "sha256": "bbaf4633741c3e185e4d0f83b1f5ef9437c37382b8281cf0d4200775319b86f9"
     },
     {
+      "path": "ipc/steamclient/a984dd3f1e6e863686489b957a88d707520aeb386a04534cce669de7054f1295.toml",
+      "sha256": "c3d32f5083cd458bb3f02c90440591b62f89ed6c941d17e1e21afabc55d326f1"
+    },
+    {
       "path": "ipc/steamclient/afd63785ca7399e3e79b01005535c41624508f3ad1c37676e55978223218763b.toml",
       "sha256": "478839d8b7b7efb1b9614d0f66018e1ad116a19a167d4430ef53b2ffdc09d96a"
     },
@@ -169,12 +181,20 @@
       "sha256": "012a06ed69570e3e82facd134af7ffc8138f9c030438371c80254d007cf4535b"
     },
     {
+      "path": "ipc/steamclient/d2d085e724fd27ee7b52596f8848c622ae09dfbb6d5b73d0eb2cb51469b0d2d8.toml",
+      "sha256": "1e15327dea5f57a9f0cd3a25d0bfc42aebd01956e8adfd9fb497a21ee50e93f0"
+    },
+    {
       "path": "ipc/steamclient/ea23997e2b376df52bf9bbd3f6d2ba628c3b669b45381c03948fe209a7a0e36f.toml",
       "sha256": "ca5fe3ff75ac924b20f95c82703df3c2143ebf2dd85f7e3c46700eff44d0ce5e"
     },
     {
       "path": "ipc/steamclient/ec96d11e170da4da509a724a50a0a8407577502c9e2fa018e0f06f0ca294ffdc.toml",
       "sha256": "201bd985aa65e484defee9dab4f934cd6c4b69a58f3ab663794716fad88a1394"
+    },
+    {
+      "path": "ipc/steamclient/f2b3fdef5dccbb75ba07f9f099d79b27c3d0815b7783e1a23888d2ccb808c4f6.toml",
+      "sha256": "bc1aba2c223b225b60dc754ab503ac8f6df778f1d48bf2c6799f0c6c901a81ff"
     },
     {
       "path": "ipc/steamclient/f310e658367e4662859a8c6246d5b041ff17459546a765aade0539f4a759acc4.toml",
